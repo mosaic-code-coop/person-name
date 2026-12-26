@@ -24,37 +24,62 @@ function isAllCommaSuffix(seg: string): boolean {
   });
 }
 
-/** An explicit "Family, Given" comma form: the boundary is given by the comma, not inferred. */
+/** A parsed comma form (see reorderCommas). */
 interface CommaForm {
   /** Reordered name to feed the main pipeline (empty when `forced` carries the whole split). */
   text: string;
   /** Suffix/credential tokens peeled from comma segments, appended to the result's suffix. */
   commaSuffix: string;
-  /** A resolved split carried straight through, bypassing order inference. */
+  /** Unrecognised trailing comma segment(s) → the result's `other`, never the given name. */
+  other: string;
+  /** When `other` is set: flag the result ambiguous (the trailing segment wasn't a given). */
+  forceAmbiguous: boolean;
+  /** A resolved "Family, Given" split carried straight through, bypassing order inference. */
   forced: { given: string; family: string; prefix: string } | null;
 }
 
 const collapseSpaces = (xs: string[]): string => xs.join(' ').replace(/\s+/g, ' ').trim();
 
+/** True when a token's first character is a lowercase letter (e.g. the particle "van", not "Van"). */
+function startsLowercase(raw: string): boolean {
+  const c = raw[0] ?? '';
+  return c !== c.toUpperCase() && c === c.toLowerCase();
+}
+
 /**
- * Normalise comma forms. Two shapes:
- *  - "Family, Given" (one non-suffix segment after the comma) → RESOLVED directly: the WHOLE
- *    pre-comma segment is the family and the post-comma segment the given, regardless of token
- *    count ("Smith, John", "van der Berg, Jan", "García Márquez, Gabriel", "Rossi Bianchi,
- *    Marco", "Smith, John, Jr."). Returned as `forced` so no heuristic can re-truncate the
- *    family. Leading honorifics become the prefix; trailing suffix/credential segments the suffix.
- *  - "Given Family, Suffix" (only suffix/credential segments after the comma) → the pre-comma
- *    name is reordered into `text` for the pipeline, the suffixes peeled into `commaSuffix`.
- * Post-nominal credentials (MBA/RN/…) are peeled ONLY here, in comma context — never from a
- * bare token (so "Léon Mba" keeps Mba as the family). Never leaks a comma into the result.
+ * Does the pre-comma segment look like a FAMILY (so the post-comma segment is the given)?
+ * True for a single token, a segment containing a surname particle (`van der Berg`, `da
+ * Silva`), or one whose every token is a known surname (`García Márquez`). False for a
+ * segment that already reads as a full given + family (`Jane Doe`, `Rossi Bianchi`) — there
+ * the trailing comma segment is an appendage (org/other), not a given name.
+ */
+function mainLooksFamilyOnly(coreTokens: string[]): boolean {
+  if (coreTokens.length === 0) return false;
+  if (coreTokens.length === 1) return true;
+  const keys = coreTokens.map(foldKey);
+  if (keys.some((k) => lexicon.surnameParticles.has(k))) return true;
+  return keys.every((k) => lexicon.anySurnameRomanized.has(k));
+}
+
+/**
+ * Normalise comma forms. After peeling leading honorifics (→ prefix) and trailing
+ * suffix/credential segments (→ `commaSuffix`, comma-context only, so a bare `Léon Mba` keeps
+ * Mba), with a single remaining segment after the comma:
+ *  - pre-comma looks like a family (`Smith`, `van der Berg`, `García Márquez`) → RESOLVED
+ *    `forced` "Family, Given": whole pre-comma = family, post-comma = given.
+ *  - pre-comma already reads as a full name (`Jane Doe, Acme`) → the trailing segment is NOT
+ *    a given: it goes to `other`, the main segment is parsed for given/family, flagged ambiguous.
+ * Suffix-only (`John Smith, Jr.`) or degenerate multi-segment forms reorder into `text`.
+ * Never leaks a comma into the result.
  */
 function reorderCommas(normalized: string): CommaForm {
-  if (!normalized.includes(',')) return { text: normalized, commaSuffix: '', forced: null };
+  const base = { text: '', commaSuffix: '', other: '', forceAmbiguous: false, forced: null };
+  if (!normalized.includes(',')) return { ...base, text: normalized };
   const segs = normalized
     .split(',')
     .map((s) => s.trim())
     .filter((s) => s !== '');
-  if (segs.length <= 1) return { text: segs[0] ?? '', commaSuffix: '', forced: null };
+  if (segs.length <= 1) return { ...base, text: segs[0] ?? '' };
   const [main, ...rest] = segs as [string, ...string[]];
   // Honorifics leading the main segment become the prefix ("Dr. Smith, John" → prefix "Dr.").
   const mainTokens = main.split(' ');
@@ -71,11 +96,12 @@ function reorderCommas(normalized: string): CommaForm {
   const nonSuffixSegs: string[] = [];
   for (const seg of rest) (isAllCommaSuffix(seg) ? suffixSegs : nonSuffixSegs).push(seg);
   const commaSuffix = collapseSpaces([...mainSuffix, ...suffixSegs]);
-  // "Family, Given": exactly one non-suffix segment after the comma. The comma resolves the
-  // boundary, so carry it through verbatim rather than reordering + re-inferring.
-  if (nonSuffixSegs.length === 1) {
+
+  // Exactly one non-suffix segment after the comma AND a family-looking pre-comma:
+  // a true "Family, Given" — the comma resolves the boundary, carry it through verbatim.
+  if (nonSuffixSegs.length === 1 && mainLooksFamilyOnly(mainCore)) {
     return {
-      text: '',
+      ...base,
       commaSuffix,
       forced: {
         given: nonSuffixSegs[0]!,
@@ -84,13 +110,19 @@ function reorderCommas(normalized: string): CommaForm {
       },
     };
   }
-  // Otherwise (suffix-only, or a degenerate multi-segment form): reorder into one string and
-  // let the main pipeline read it.
-  return {
-    text: collapseSpaces([...leadHonorifics, ...mainCore, ...nonSuffixSegs]),
-    commaSuffix,
-    forced: null,
-  };
+  // Unrecognised trailing segment(s): parse the main segment for given/family and keep the
+  // trailing material in `other`, flagged ambiguous — never promote it to the given name.
+  if (nonSuffixSegs.length >= 1) {
+    return {
+      ...base,
+      text: collapseSpaces([...leadHonorifics, ...mainCore]),
+      commaSuffix,
+      other: collapseSpaces(nonSuffixSegs),
+      forceAmbiguous: true,
+    };
+  }
+  // Suffix-only comma ("John Smith, Jr."): the pre-comma is the whole name.
+  return { ...base, text: collapseSpaces([...leadHonorifics, ...mainCore]), commaSuffix };
 }
 
 function stripAffixes(tokens: Token[]): { prefix: Token[]; core: Token[]; suffix: Token[] } {
@@ -158,9 +190,15 @@ function partition(core: Token[], locale: string | undefined): Partition {
   }
 
   if (givenFirstLocale) {
-    // Locale asserts given-first/Western: never apply a CJK/Vietnamese family-first flip.
-    const sp = matchSurnameParticle(core);
-    if (sp) return sp;
+    // Locale asserts given-first/Western: never apply a CJK/Vietnamese family-first flip. Keep
+    // a LOWERCASE nobiliary particle attached to the surname ("Juan de la Cruz"), but a
+    // CAPITALISED mid token ("Van" in "Nguyen Van An") is a given/middle name under an explicit
+    // given-first locale, not a Dutch particle — don't let the particle rule flip it.
+    const pIdx = core.findIndex((t) => lexicon.surnameParticles.has(t.key));
+    if (pIdx >= 0 && startsLowercase(core[pIdx]!.raw)) {
+      const sp = matchSurnameParticle(core);
+      if (sp) return sp;
+    }
     const ts = matchTwoSurname(core);
     if (ts) return ts;
     const dw = defaultWestern(core);
@@ -186,7 +224,7 @@ export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
   if (typeof fullName !== 'string') {
     throw new NameParseError('split() requires a string');
   }
-  const { text, commaSuffix, forced } = reorderCommas(normalize(fullName));
+  const { text, commaSuffix, other, forceAmbiguous, forced } = reorderCommas(normalize(fullName));
 
   // "Family, Given" comma form: the comma resolves the boundary, so emit it directly without
   // running order inference (which would truncate an unrecognised multi-token family).
@@ -211,10 +249,18 @@ export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
   const { prefix, core, suffix } = stripAffixes(tokens);
   const p = partition(core, opts.locale);
 
+  // Never emit a confident (given_first/family_first) verdict with a null given — an empty
+  // given silently breaks outbound sync, so such a split is always flagged ambiguous. An
+  // unrecognised trailing comma segment (`other`) also forces ambiguity.
+  const verdict =
+    (p.given === null || forceAmbiguous) && p.orderVerdict !== OrderVerdict.Ambiguous
+      ? OrderVerdict.Ambiguous
+      : p.orderVerdict;
+
   const result: SplitResult = {
     given: p.given,
     family: p.family,
-    orderVerdict: p.orderVerdict,
+    orderVerdict: verdict,
     nameSource: NameSource.Derived,
   };
   if (p.middle) result.middle = p.middle;
@@ -222,10 +268,12 @@ export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
   // Suffixes from the bare token stream (stripAffixes) plus any peeled from a comma segment.
   const suffixStr = [suffix.length > 0 ? joinRaw(suffix) : '', commaSuffix].filter((s) => s !== '').join(' ');
   if (suffixStr !== '') result.suffix = suffixStr;
-  if (p.other) result.other = p.other;
+  // `other` from a partition rule, plus any unrecognised trailing comma segment.
+  const otherStr = [p.other ?? '', other].filter((s) => s !== '').join(' ');
+  if (otherStr !== '') result.other = otherStr;
   if (opts.locale !== undefined) result.localeUsed = opts.locale;
 
-  if (p.orderVerdict === OrderVerdict.Ambiguous) {
+  if (verdict === OrderVerdict.Ambiguous) {
     // Two readings: the engine's best-effort partition, and the same tokens with given and
     // family swapped. The swap's direction depends on which way the primary leaned, so the
     // label stays neutral rather than asserting a specific (possibly wrong) order.

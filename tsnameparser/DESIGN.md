@@ -174,11 +174,16 @@ Pipeline (deterministic, pure, no fabrication):
 4. **Order decision** (the `partition()` rule stack in `split.ts`) by **explicit precedence**
    (req 4): `locale` → script → surname lexicon → orthographic signal. Ties between same-priority signals →
    `ambiguous` verdict, but a best-effort order is still chosen (step 5) so output is never
-   withheld.
+   withheld. An explicit **given-first locale** suppresses every family-first flip (CJK/VN) and
+   binds only a **lowercase** nobiliary particle (`de la Cruz`); a capitalised mid-token that
+   merely spells a particle (`Van` in `Nguyen Van An` with `locale:'en'`) is read as a
+   given/middle name, not a Dutch particle.
 5. **Partition tokens** honouring: surname particles bind to the family (`da Silva`,
    `van der`); Iberian two-surname keeps paternal+maternal together as `family`
    (`García Márquez`); patronymic markers (`bin/binti/ibn/a/l`) ⇒ `family: null` and the
-   patronymic is preserved in **`other`** (lossless), not folded silently into `given`.
+   patronymic is preserved in **`other`** (lossless), not folded silently into `given`. An
+   unrecognised trailing comma segment (`Acme` in `Jane Doe, Acme`) is likewise kept in
+   **`other`** and flagged ambiguous, rather than promoted to the given name.
 6. **Mononym** — single meaningful token ⇒ `given = token`, `family: null`.
 
 **On ambiguity — always best-effort, never bail (core rule, see §8):** syncs must proceed,
@@ -190,10 +195,13 @@ native-script string gets a best-effort segmentation with `ambiguous` + candidat
 null result.
 
 **Errors:** only empty/whitespace-only/non-string input throws `NameParseError`
-(fail-closed). A parseable name **never** throws and never returns a wholly empty split —
-`given` is always populated for parseable input. **`family: null` is a valid structural
-outcome** (mononym/patronymic — there is no inherited family name), not a bail or a failure;
-the never-bail rule bans refusing to parse, not the legitimate null family.
+(fail-closed). A parseable name **never** throws and never returns a wholly empty split. The
+invariant is **never a resolved verdict (`given_first`/`family_first`) with a null `given`**:
+`given` is populated for any name with a given component, and the rare pure-surname fragment
+(`van der Berg`, `de la Cruz` — a bare family with no given) keeps `given: null` but is then
+always flagged `ambiguous`, never resolved. **`family: null` is a valid structural outcome**
+(mononym/patronymic — there is no inherited family name), not a bail or a failure; the
+never-bail rule bans refusing to parse, not the legitimate null family.
 
 > **`other` field — decision to confirm (OQ1):** the requested shape has no home for
 > patronymic material (`bin Abdul Razak`) distinct from given/family. Folding it into `given`
@@ -379,8 +387,9 @@ resolved**, not on producing flagged output.
   `orderVerdict`; the flag (+ `candidates`/`ambiguousReason`) is how uncertainty surfaces.
 - **Best-effort, not bail (user direction):** a wrong-but-flagged result an admin can correct
   is better than withheld/null output that breaks a sync. So neither API refuses to parse a
-  parseable name — split always returns a populated `given` (with `family: null` where the
-  structure is a genuine mononym/patronymic), compose always returns a `fullName`; both mark
+  parseable name — split populates `given` for any name with a given component (a bare
+  pure-surname fragment keeps `given: null` but is flagged ambiguous, never resolved), and may
+  return `family: null` for a genuine mononym/patronymic; compose always returns a `fullName`; both mark
   the result `ambiguous` when the structure/order was guessed.
 - **Not silent, and not asserted canonical:** "best-effort" is distinct from both "silently
   western-ordered" and "safe canonical data." A guessed order carries `orderVerdict:

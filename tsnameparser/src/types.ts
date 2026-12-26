@@ -26,7 +26,11 @@ export interface SplitResult {
   prefix?: string;
   /** Generational / post-nominal suffix: "Jr.", "III". */
   suffix?: string;
-  /** Lossless patronymic / remainder material ("bin Abdul Razak", "a/l Vellu"). */
+  /**
+   * Lossless remainder material: a patronymic ("bin Abdul Razak", "a/l Vellu"), or an
+   * unrecognised trailing comma segment ("Acme" in "Jane Doe, Acme") that is not a plausible
+   * given — kept here instead of being promoted to `given`, with the verdict flagged ambiguous.
+   */
   other?: string;
   orderVerdict: OrderVerdict;
   nameSource: 'derived';

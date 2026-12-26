@@ -238,12 +238,21 @@ describe('split rules', () => {
     const silva = split('da Silva, José');
     expect(silva.given).toBe('José');
     expect(silva.family).toBe('da Silva');
-    // No lexicon-recognised particle/surname: the comma boundary must still be honoured
-    // literally — the whole pre-comma segment is the family, not truncated to its last token.
-    const rossi = split('Rossi Bianchi, Marco');
-    expect(rossi.given).toBe('Marco');
-    expect(rossi.family).toBe('Rossi Bianchi');
-    expect(rossi.middle).toBeUndefined();
+  });
+
+  it('does NOT promote an unrecognised trailing comma segment to the given (regression)', () => {
+    // "Acme" is not a plausible given and "Jane Doe" already reads as a full name → the
+    // trailing segment goes to `other`, the given comes from the main segment, flagged ambiguous.
+    const r = split('Jane Doe, Acme');
+    expect(r.given).toBe('Jane');
+    expect(r.family).toBe('Doe');
+    expect(r.given).not.toBe('Acme');
+    expect(r.other).toBe('Acme');
+    expect(r.orderVerdict).toBe(OrderVerdict.Ambiguous);
+    // A genuine "Family, Given" must still reorder.
+    const smith = split('Smith, John');
+    expect(smith.given).toBe('John');
+    expect(smith.family).toBe('Smith');
   });
 
   it('reorders "Family, Given, Suffix" keeping the suffix out of the given (regression)', () => {
@@ -268,11 +277,34 @@ describe('split rules', () => {
     expect(rn.suffix).toBeUndefined();
   });
 
-  it('binds a bare lowercase leading particle (van Gogh) without nulling a real given (regression)', () => {
+  it('never returns a resolved verdict with a null given for a bare leading particle (regression)', () => {
+    // van Gogh / de Souza / von Trapp: binding the particle would null the given — forbidden.
+    // Keep the given populated and flag ambiguous; never resolved-with-null-given.
     for (const input of ['van Gogh', 'de Souza', 'von Trapp']) {
       const r = split(input);
-      expect(r.family, `${input} family`).toBe(input);
+      expect(r.given, `${input} given must be populated`).not.toBeNull();
+      expect(r.given).toBe(input.split(' ')[0]);
+      expect(r.family).toBe(input.split(' ')[1]);
+      expect(r.orderVerdict, `${input} must not be resolved given_first`).toBe(OrderVerdict.Ambiguous);
     }
+  });
+
+  it('keeps "Vincent van Gogh" (given present) binding the particle to the family', () => {
+    const r = split('Vincent van Gogh');
+    expect(r.given).toBe('Vincent');
+    expect(r.family).toBe('van Gogh');
+  });
+
+  it('honours an explicit given-first locale over the Vietnamese reading (regression)', () => {
+    // No locale → VN family-first (family Nguyen). Explicit en → given-first, "Van" is a
+    // middle/given name, not a Dutch particle.
+    const noLocale = split('Nguyen Van An');
+    expect(noLocale.family).toBe('Nguyen');
+    const en = split('Nguyen Van An', { locale: 'en' });
+    expect(en.family).toBe('An'); // was wrongly "Van An" (VN particle leak)
+    expect(en.given).toBe('Nguyen');
+    expect(en.middle).toBe('Van');
+    expect(en.orderVerdict).toBe(OrderVerdict.GivenFirst);
   });
 
   it('segments a two-syllable compound Korean surname', () => {
