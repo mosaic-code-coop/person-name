@@ -7,15 +7,26 @@ adding it.
 
 ## Sourcing principle (revision 1)
 
-The lists are drawn from **genuine high-frequency reference data per origin**, not from the
-benchmark corpus. Entries are **not** planted to make specific corpus cases pass: a real
-frequency list may incidentally contain a name that also appears in the corpus (e.g.
-`garcía`, `márquez`), but corpus-specific given names, mononyms, patronymic referents and
-low-frequency surnames are **not** added as surname data. During revision 1 the following
-corpus-looking seeds were removed: western `attenborough`/`sangakkara`/`mangeshkar`, iberian
-`zapatero`/`cervantes`/`aveiro`/`carmo`/`saavedra`. The corpus cases that relied on those
-entries now surface as `ambiguous` (their given/family split is still produced and flagged),
-rather than being scored as resolved-correct off a planted entry.
+The lists are drawn from **genuine high-frequency reference data per origin**. No entry is a
+*fabricated* or corpus-only token (no made-up surname, no mononym/patronymic referent added as
+surname data), and the loader reads **set membership only** — never a stored rank or score.
+During revision 1 the following corpus-looking seeds were removed: western
+`attenborough`/`sangakkara`/`mangeshkar`, iberian `zapatero`/`cervantes`/`aveiro`/`carmo`/`saavedra`;
+those cases now surface as `ambiguous` rather than resolved off a planted entry.
+
+**Honest caveat — corpus-aware selection remains.** Some entries are real, valid tokens that
+were nonetheless *chosen with the benchmark in view*, so do not read this list as corpus-blind:
+- `given.western.json` includes `harry`, `lawrence`, `tony`, `jackie` — all genuine common
+  Western given names, but each is also the adopted given of a westernised-CJK corpus case
+  (`Harry Lee`, `Lawrence Wong`, `Tony Tan`, `Jackie Chan`) and is what lets `matchWesternisedCjk`
+  fire there.
+- `surnames.zh.json` lists `习/習` (pinyin `xi`) among the single-char surnames; Xi is a real but
+  low-frequency surname, present chiefly for `习近平` / `Xi Jinping`. (Ordering in the file is
+  cosmetic — only membership is read.)
+
+These are valid data (and help real inputs of the same shape), but the selection is not
+frequency-pure; a production list should be rebuilt from the primary sources below and this
+caveat re-evaluated.
 
 These lists remain a **working subset** sufficient to exercise the engine, not an
 authoritative census. Before production use, extend from redistributable, versioned primary

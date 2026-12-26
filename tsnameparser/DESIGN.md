@@ -285,7 +285,14 @@ lossless round-trip; without it, mark exact round-trip **N/A** and test that los
 ## 6. Lexicon design (req 3)
 
 One `Lexicon` object loaded from JSON once at init, compiled to `Map`/`Set` indices;
-**shared source of truth** for split and compose (no separate particle/order tables).
+**shared source of truth** for split and compose — the surname/given/particle/honorific
+*data* lives only in `lexicon/data/*.json` and both directions read the same loaded sets.
+Two small curated classifier sets remain in code rather than JSON, by design, and are noted
+here so they are not mistaken for data: `rules/iberian.ts` `LEADING_BIND_PARTICLES` (the
+subset of particles that may *begin* a surname with no given before them — a behaviour
+distinction, not a new particle list) and `collision.ts` `COLLIDING_ROMANIZED`/`VI_COLLIDING`
+(romanised surnames too collision-prone to resolve order alone). Adding a particle to the
+JSON will not automatically make it leading-bindable — update `LEADING_BIND_PARTICLES` too.
 
 **`surnames.<origin>.json`** — per-origin, native + romanised variants:
 ```jsonc

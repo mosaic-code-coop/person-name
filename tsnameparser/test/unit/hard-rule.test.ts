@@ -22,7 +22,11 @@ function walk(dir: string): string[] {
 
 describe('hard rule: no numeric confidence anywhere', () => {
   it('no result object (resolved or ambiguous, incl. candidates) exposes confidence/probability/score keys', () => {
-    const ambiguous = split('Zorbi Qlunk'); // flagged ambiguous, carries candidates
+    const ambiguous = split('Tan France'); // collision surname + unknown partner -> ambiguous, carries candidates
+    // Guard against this assertion silently going vacuous: the input must actually be
+    // ambiguous and expose candidate objects, or the candidate scan below covers nothing.
+    expect(ambiguous.orderVerdict).toBe(OrderVerdict.Ambiguous);
+    expect(ambiguous.candidates?.length ?? 0).toBeGreaterThan(0);
     const objects: Array<Record<string, unknown>> = [
       split('John Smith'),
       ambiguous,
