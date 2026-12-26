@@ -3,9 +3,9 @@
 > **Status: IMPLEMENTED.** The package was planned in a first round (this document) and
 > built in the implementation round per the approved hybrid plan. Source, tests and lexicon
 > data live alongside this file; see [`README.md`](README.md) for usage and the benchmark
-> result (51/57 = 89% on the frozen corpus, no locale hints). This document remains the
-> design of record — detection precedence, lexicon layout, ambiguity rules and open
-> questions.
+> result (**44/57 resolved-correct, 0 resolved-wrong, 13 flagged ambiguous**; no locale
+> hints — see §10). This document remains the design of record — detection precedence,
+> lexicon layout, ambiguity rules and open questions.
 
 Zero-runtime-dependency TypeScript ESM library. npm `name: "person-name"`, living in the
 `tsnameparser/` subdir.
@@ -32,7 +32,7 @@ framework imports).
 
 | # | Requirement | § |
 |---|---|---|
-| 1 | `split(fullName,{locale?})` → `{given,family,middle?,prefix?,suffix?,orderVerdict,nameSource:'derived'}`; locale optional, detect when absent | §4 |
+| 1 | `split(fullName,{locale?})` → `{given,family,middle?,prefix?,suffix?,orderVerdict,nameSource:'derived'}`; locale optional (applied as a hint when given; order inferred from lexicon/script when absent — no auto-detection) | §4 |
 | 2 | `compose({given,family,middle?,prefix?,suffix?,preferredName?},{locale?})` → `{fullName,nameSource:'derived'}`; order-aware, particle/two-surname rejoin, mononym-safe, preferredName decision, ambiguous surfaces | §5 |
 | 3 | Shared lexicon: surnames per origin (pinyin+Han, Viet, Korean, …), particles (`bin/binti/ibn`, `a/l`, Iberian `de/da/dos`, Dutch `van der`), western given list; sourcing + maintenance | §6 |
 | 4 | Detection: surname lexicon primary; orthographic/n-gram secondary; script → family-first; honorific/suffix stripping | §7 |
@@ -48,11 +48,17 @@ framework imports).
 - **Location:** standalone package at `tsnameparser/`, npm `name: "person-name"`. Subdir
   name stays `tsnameparser/` (task instruction); published name is `person-name`.
 - **Runtime deps: none.** Pure TS + JSON lexicon. Fail-closed on invalid input (throw);
-  best-effort + flagged on uncertainty (never bail). Zod permitted **dev/test-only** for
-  lexicon-schema validation, never in the runtime engine.
-- **Toolchain** (mirrors the consuming template, verified §A): Node 24, ESM
-  (`"type":"module"`), strict TS (`noUncheckedIndexedAccess`) targeting ES2022,
-  `moduleResolution: bundler`, `resolveJsonModule: true`, **vitest**.
+  best-effort + flagged on uncertainty (never bail). No lexicon-schema validation library is
+  wired in this cut.
+- **Toolchain:** Node 24, ESM (`"type":"module"`), strict TS (`noUncheckedIndexedAccess`)
+  targeting ES2022, `module`/`moduleResolution: NodeNext`, `resolveJsonModule: true`,
+  **vitest**.
+- **Build & packaging (importable by plain Node):** source uses NodeNext `.js` import
+  specifiers and JSON import attributes (`with { type: 'json' }`), so `tsc -p
+  tsconfig.build.json` emits runnable ESM + `.d.ts` to `dist/` (JSON data files copied
+  alongside). `package.json` `main`/`types`/`exports` point at `dist/`; `npm run smoke`
+  builds and imports the built ESM under Node to prove it loads. A `package-lock.json`
+  pins the dev toolchain. `dist/` is git-ignored and rebuilt by `npm run build`.
 - **No TS `enum`** (CLAUDE.md hard rule): enums are `const` object + derived union.
 - **Named, destructurable exports:** `split`, `compose`, `OrderVerdict`, `NameSource`,
   result/input types, lexicon loader.
@@ -142,7 +148,7 @@ interface SplitResult {
   orderVerdict: OrderVerdict;
   nameSource: 'derived';
   candidates?: ReadonlyArray<{ given: string | null; family: string | null; reason: string }>;
-  localeUsed?: string;          // locale actually used/detected, for provenance
+  localeUsed?: string;          // the caller's locale hint, applied and echoed for provenance (not auto-detected)
 }
 ```
 
@@ -261,10 +267,10 @@ One `Lexicon` object loaded from JSON once at init, compiled to `Map`/`Set` indi
 **`surnames.<origin>.json`** — per-origin, native + romanised variants:
 ```jsonc
 // surnames.zh.json
-{ "version": 1, "origin": "zh", "source": "see SOURCES.md",
-  "han":    ["王","李","张","刘","陈","杨","黄","习", "..."],
-  "pinyin": ["wang","li","zhang","liu","chen","yang","huang","xi", "..."],
-  "pinyin_multi": ["ouyang","tan","lim","lee","ng","goh","wong","chan", "..."] }  // CJK-diaspora romanisations (sg-*/my-* corpus cases)
+{ "version": 2, "origin": "zh", "source": "see SOURCES.md",
+  "han1": ["王","李","张","張","刘","劉","陈","陳","习","習", "..."],  // single-char surnames, simplified + traditional (segmentation)
+  "han2": ["欧阳","歐陽","司马","司馬", "..."],                        // two-char compound surnames
+  "pinyin": ["wang","li","zhang","xi","ouyang","tan","lim","lee","wong","chan", "..."] }  // standard pinyin + CJK-diaspora romanisations
 ```
 Files: `zh` (Han + pinyin + Hokkien/Cantonese diaspora), `vi` (accented + unaccented:
 `Nguyễn`/`Nguyen`, `Lê`/`Le`, `Trần`/`Tran`), `ko` (Hangul + romanised: `김`/`Kim`, `이`/`Lee`,
@@ -274,20 +280,20 @@ westernised-CJK detection).
 
 **`particles.json`** — tagged by behaviour, not a flat list:
 ```jsonc
-{ "surname_particles": ["de","da","do","dos","das","van","van der","von","del","la","le","di","du"],
-  "patronymic_markers": ["bin","binti","bte","anak","ibn","bint","a/l","a/p","s/o","d/o"],
-  "arabic_family":      ["al","el","al-","el-"],
-  "two_surname_locales":["es","pt"] }
+{ "surname_particles": ["de","da","do","dos","das","van","von","der","den","del","della","di","du","la","le","ter"],
+  "patronymic_markers": ["bin","binti","bte","ibn","bint","anak","a/l","a/p","s/o","d/o","بن","بنت"] }
 ```
 Each carries its category so rules know *why* a token matched: `surname_particles` bind
-forward to the surname; `patronymic_markers` ⇒ `family: null` + preserve in `other`;
-`arabic_family` (nisba `al-`/`el-`) stays part of the family token — distinguished from
-`ibn`/`bin` patronymics by lexical rule, **not** a blanket `al-` rule. Paternal+maternal
-two-surname detection (no locale) keys off the **iberian surname lexicon** — the last two
-tokens both being known Iberian surnames — rather than `two_surname_locales`, which is a
-reserved hint for locale-supplied runs (not consumed in this cut). Matching is
-case-insensitive with diacritics folded on the search key, accents retained in output.
-Lookups return a **classification** (a boolean/category), never a number.
+forward to the surname (everything from the first particle to the end of the string, so a
+multi-token run like `van der` binds token-by-token, and a particle binds even when the
+following surname is not in the lexicon); `patronymic_markers` ⇒ `family: null` + preserve
+in `other`. Arabic nisba surnames (`Al-Sayed`, `al-Farisi`) are recognised by a lexical
+rule on the hyphenated `al-`/`el-` form in `western.ts`, distinct from `ibn`/`bin`
+patronymics — not a blanket `al-` set (fields `arabic_family`/`two_surname_locales` were
+removed as unused). Paternal+maternal two-surname detection (no locale) keys off the
+**iberian surname lexicon** — the last two tokens both being known Iberian surnames.
+Matching is case-insensitive with diacritics folded on the search key, accents retained in
+output. Lookups return a **classification** (a boolean/category), never a number.
 
 **`given.western.json`** — western given set for **westernised-CJK detection only** (req 3):
 first token in this set + later token in a CJK surname lexicon ⇒ westernised-CJK
@@ -329,9 +335,14 @@ Explicit precedence, evidence → **categorical** verdict (no numbers):
    (longest surname-lexicon prefix; 2-char Korean/Chinese compound surnames e.g. `欧阳`).
    Arabic → patronymic/nisba rules.
 4. **Surname lexicon primary** (Latin) — first token a known surname & last not →
-   `family_first`; converse → `given_first`; both/neither → fall through.
+   `family_first`; converse → `given_first`; both/neither → fall through. **Collision guard:**
+   a romanised East-Asian surname that also occurs as a Western name (e.g. `Lee`, `Tan`, `Ng`,
+   `Kim`, `Park` — a curated set, plus any token also in the Western surname list) is NOT
+   enough on its own to *resolve* order: with an unknown partner token it yields a flagged
+   `ambiguous` best-effort, not a silent `family_first` (so `Lee Harvey`, `Tan Mortensen`
+   never resolve). Distinctive surnames (`Xi`, `Mao`, `Yao`, `Lim`, `Yamada`) still resolve.
 5. **Orthographic / n-gram secondary signals** — **DEFERRED, not in this cut.** The lexicon +
-   script layers already clear the corpus (51/57), so the orthographic fallback for unknown
+   script layers already clear the corpus (44/57 resolved-correct), so the orthographic fallback for unknown
    tokens (pinyin onsets `Hs-`/`X-`/`Q-`/`Zh-`; Vietnamese diacritics → family-first; Japanese
    romaji endings) is not wired into `partition()` yet. When added it will **propose candidates
    only** — alone leaving the verdict `ambiguous`, never forcing a side, never a numeric vote,
@@ -372,6 +383,15 @@ resolved**, not on producing flagged output.
 - **Error vs flag:** malformed input (empty/whitespace/non-string) errors (fail-closed); a
   hard-but-parseable name surfaces as `ambiguous` with best-effort output. Deliberately
   distinct.
+- **Portuguese devotional-given case (flagged, not resolved-wrong):** "Maria do Carmo
+  Fernandes" — the culturally-correct split is given "Maria do Carmo" / family "Fernandes"
+  ("do Carmo" is a Portuguese devotional given-name element, not a surname particle). This is
+  structurally indistinguishable by string alone from the Spanish "Miguel de Cervantes
+  Saavedra" (particle + compound surname, which the same rule resolves correctly). Rather than
+  silently mis-resolve, the particle rule flags the case `ambiguous` when its bound family is
+  3+ tokens and ends in a standalone known Iberian surname (`Fernandes`); the Spanish case,
+  whose tail is not a standalone lexicon surname, still resolves. The corpus therefore has
+  **0 resolved-wrong**; a correct resolution here would need a locale hint.
 
 ---
 
@@ -396,40 +416,35 @@ resolved**, not on producing flagged output.
 - **Frozen corpus fixture:** copy `name-split-benchmark/names.json` (57 cases) into
   `test/fixtures/names.json` with source-path + run-date attribution. Do not reach across
   repos at test time.
-- **Split scoring (beat 42%):** port the benchmark scorer exactly for comparability — NFC +
-  lowercase; `expected.family === null` requires empty/null family; multi-token family matches
-  in full; scored on `given` **and** `family` together (`run.mjs:54-59`, `norm` at
-  `run.mjs:17`). Gate: assert **≥ 25/57 correct (43.9%)** — strictly beats Python
-  `nameparser`'s 24/57 (42.1%) by at least one case. (The threshold is pinned to the case
-  count, not a rounded "42%", because a 42% gate is met by tying `nameparser` at 24/57.)
-  **Report resolved-correct, resolved-wrong, ambiguous, and unsupported counts separately,
-  overall and by category/script.** Treat resolved-**wrong** as a safety defect; do **not**
-  lift the count by labelling hard cases "unsupported" or counting ambiguous as correct.
-  Ratchet the gate up in lexicon PRs.
-- **Locale-hinted second view:** re-run feeding each case its origin as `locale`, reported
-  **separately** from the no-hint baseline (measures the headroom the benchmark flagged) —
-  reported, not gated initially; never mixed with the baseline score.
-- **Round-trip (reverse path):** for each corpus case, `compose(split(x))` with the same
-  order/locale; resolved cases assert `fullName` restores `x` (NFC+whitespace); ambiguous
-  cases assert tokens preserved + `ambiguous` flag carried, never silently round-tripped as
-  resolved. Patronymic cases need the `other` slot or are marked round-trip-N/A with loss
-  reported.
-- **Field-level unit tests** (the benchmark scorer ignores middle/prefix/suffix): independent
-  assertions on the **10 middle**, **6 honorific**, **3 suffix** corpus cases. Plus compose
-  units: particle rejoin (`da Silva`), two-surname (`García Márquez`), mononym (no trailing
-  space), family-first-with-locale, ambiguous-no-locale → best-effort `fullName` +
-  `orderVerdict: 'ambiguous'`, and `alwaysGuess` seeds a locale-appropriate `preferredName`.
-- **Rule units** (happy + one negative each, per CLAUDE.md — not per-branch exhaustive):
-  honorific strip (stacked), Han segmentation, Korean/Japanese, patronymic `bin`/`a/l`,
-  Iberian particles, westernised-CJK, script detect, lexicon lookup + schema validity.
-- **Hard-rule test:** assert no `confidence`/`score`/`probability` key in any public result
-  type.
-- **Negative safety tests:** an unresolved result cannot be mistaken for resolved;
-  conflicting-evidence / unknown-script / unsupported-locale / multiple-segmentation /
-  malformed input each behave per §8; a manual-provenance case proves reprocessing cannot
-  overwrite `manual` data.
-- No non-local LLM calls in tests. Real-surface verification: run the benchmark adapter
-  against the new `split` (same scoring code), commit per-category scores.
+- **Split scoring (`split.corpus.test.ts`):** the scorer compares `given` **and** `family`
+  together (NFC + lowercase; `expected.family === null` requires an empty family; multi-token
+  family matches in full), the same comparison as the upstream `run.mjs`. Results fall into
+  **three disjoint buckets** reported overall and by category: resolved-correct /
+  resolved-wrong / **ambiguous**. An `ambiguous` verdict **never** counts toward correct,
+  even when the guessed split happens to match. Gate: **resolved-correct ≥ 24/57 (42%)** —
+  the Python `nameparser` floor — counting ambiguous separately. Treat resolved-**wrong** as
+  a safety defect. Current: **44 resolved-correct, 0 resolved-wrong, 13 ambiguous.**
+- **Round-trip (`roundtrip.test.ts`):** for each corpus case, `compose(split(x))` reusing the
+  split's order. **Resolved** cases assert the recomposed `fullName` **exactly** restores `x`
+  (NFC), so a reordering is a failure — not a sorted-token comparison. The **one structural
+  exception** is westernised-CJK (family in second position, `given FAMILY given…`), which a
+  linear parts→fullName compose cannot reproduce; it is checked for token-preservation only
+  and called out in the test. Every case (resolved, ambiguous, exception) is also asserted to
+  preserve the token multiset (no data loss).
+- **Field-level / compose units (`compose.test.ts`, `unit/split.rules.test.ts`):** the
+  corpus scorer ignores middle/prefix/suffix, so separate assertions cover honorific/suffix
+  stripping, middle initials, leading-initial grouping, Han/Hangul segmentation (simplified +
+  traditional + spaced), patronymic `bin`/`a/l`, Iberian particle + two-surname, westernised
+  CJK, the Western/CJK surname collision guard, comma input, region-tagged locales; and for
+  compose: particle rejoin, two-surname, mononym (no trailing space), family-first-with-order,
+  Vietnamese middle placement, inferred-order→ambiguous, never-bail on a middle/prefix-only
+  input, and `NameParseError` (not `TypeError`) on null/non-string input.
+- **Hard-rule test (`unit/hard-rule.test.ts`):** assert no `confidence`/`score`/`probability`
+  key appears in any result object (resolved, ambiguous, or its candidates) and that no source
+  or JSON data file declares such a field.
+- No non-local LLM calls in tests. Real-surface verification: `npm run smoke` imports the
+  built ESM under plain Node; the corpus scorer runs the real `split` with the upstream
+  scoring.
 
 ---
 
@@ -453,19 +468,16 @@ resolved**, not on producing flagged output.
 
 ---
 
-## A. Verified assumptions
+## A. Verified assumptions (standalone library)
+
+SaaS-template integration specifics are out of scope for this package (see §2, §9); only the
+facts the standalone library itself depends on are kept here.
 
 | Claim | Evidence |
 |---|---|
-| Template = `mosaic-template` monorepo: `api/` (Fastify+ts-rest+zod+Prisma, npm) + `clients/` (pnpm workspace); **root has no npm workspaces** | root `package.json` (no `workspaces` key; `dev:api` cd api, `dev:web` pnpm -C clients) |
-| Node 24, ESM, strict TS ES2022, `moduleResolution: bundler`, `resolveJsonModule`, `noUncheckedIndexedAccess`, vitest | `.nvmrc`=24; `api/tsconfig.json`; `api/package.json` test scripts use `vitest` |
-| Tight, fail-closed lib-module pattern is the template norm (throws `ValidationError`, no silent fallback) | `api/src/lib/normalize-phone.ts`, `person-matching.ts` |
-| `confidence: number // 0..1` exists in the template's import auto-mapper — the anti-pattern the hard rule forbids | `api/src/lib/imports/auto-map.ts` |
-| Template `main` has **no given/family/name_source columns**; `Person` has only `fullName String`, `preferredName String?` | `api/prisma/schema.prisma` `model Person` L1353; grep for `givenName`/`name_source` on Person → no hits |
-| Benchmark = 57 cases, 17 categories, 49 latin / 8 native; 16 null-family, 10 middle, 6 honorific, 3 suffix; scorer = NFC+lowercase, null family ⇒ empty match, multi-token family full match, scores given AND family together | direct count of `names.json` (`node` tally, this run); `run.mjs` `scoreCase` L54-59, `norm` L17 |
-| Baselines: parse-full-name 26%, humanparser 35%, nameparser 42%; all 0% on han/malaysian/singaporean-chinese/vietnamese; locale headroom unmeasured | `name-split-benchmark/README.md` results table |
-| No git remote in this worktree; rebase onto `main` is a no-op (branch == `main` tip) | `git remote -v` empty; `git rev-parse HEAD main` identical; `git rebase main` → "up to date" |
+| Toolchain the package targets: Node 24, ESM, strict TS ES2022 (`noUncheckedIndexedAccess`), NodeNext module resolution, `resolveJsonModule`, vitest. The emitted `dist/` ESM imports under plain Node | `tsconfig.json`; `npm run smoke` on the built output (recorded in `VERIFY.md`) |
+| Benchmark corpus = 57 cases; scorer compares `given` AND `family` together (NFC + lowercase; null family ⇒ empty match; multi-token family full match) | `test/fixtures/names.json`; `test/fixtures/SOURCE.md`; mirrored in `split.corpus.test.ts` |
+| Published baselines on the same corpus (no locale hints): parse-full-name 26%, humanparser 35%, Python `nameparser` 42% (24/57); all score 0% on space-less Han, westernised Singaporean/Malaysian and Vietnamese | upstream `name-split-benchmark/README.md` results table |
 
-*Unverified / revalidate at implementation:* internal registry availability; whether the
-sync layer can supply per-record locale/order; lexicon dataset licences; template state at
-the eventual integration point.
+*Unverified / revalidate before production:* lexicon dataset licences (see `SOURCES.md`);
+whether a consuming sync layer can supply a per-record source locale/order.

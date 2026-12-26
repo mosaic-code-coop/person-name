@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readdirSync, statSync } from 'node:fs';
-import { split, compose } from '../../src/index';
-import { OrderVerdict } from '../../src/enums';
+import { split, compose } from '../../src/index.js';
+import { OrderVerdict } from '../../src/enums.js';
 
 const FORBIDDEN = /\b(confidence|probability|score)\b/i;
 

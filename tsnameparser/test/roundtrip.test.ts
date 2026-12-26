@@ -1,42 +1,49 @@
 import { describe, it, expect } from 'vitest';
-import { split, compose } from '../src/index';
-import corpus from './fixtures/names.json';
+import { split, compose } from '../src/index.js';
+import { OrderVerdict } from '../src/enums.js';
+import corpus from './fixtures/names.json' with { type: 'json' };
 
-interface Case { input: string }
+interface Case { id: string; category: string; input: string }
 const cases = (corpus as { cases: Case[] }).cases;
 
-const sortedTokens = (s: string): string[] =>
-  s.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean).sort();
+const nfc = (s: string): string => s.normalize('NFC');
+const multiset = (s: string): string[] => nfc(s).toLowerCase().split(/\s+/).filter(Boolean).sort();
+
+function recompose(input: string): { fullName: string; verdict: OrderVerdict } {
+  const s = split(input);
+  const r = compose(
+    {
+      given: s.given,
+      family: s.family,
+      ...(s.middle ? { middle: s.middle } : {}),
+      ...(s.prefix ? { prefix: s.prefix } : {}),
+      ...(s.suffix ? { suffix: s.suffix } : {}),
+      ...(s.other ? { other: s.other } : {}),
+    },
+    { order: s.orderVerdict }
+  );
+  return { fullName: r.fullName, verdict: s.orderVerdict };
+}
 
 describe('round-trip split -> compose', () => {
-  it('preserves all tokens (no data loss) for every corpus case', () => {
+  it('exactly restores every RESOLVED case (order preserved, not just token multiset)', () => {
+    // Westernised-CJK puts the family in second position (given FAMILY given…), which a
+    // linear parts→fullName compose cannot reproduce; it is the one documented structural
+    // exception and is checked for data-loss only below.
+    const structuralException = new Set(['singaporean-chinese']);
     for (const c of cases) {
-      const s = split(c.input);
-      const r = compose(
-        {
-          given: s.given,
-          family: s.family,
-          ...(s.middle ? { middle: s.middle } : {}),
-          ...(s.prefix ? { prefix: s.prefix } : {}),
-          ...(s.suffix ? { suffix: s.suffix } : {}),
-          ...(s.other ? { other: s.other } : {}),
-        },
-        { order: s.orderVerdict }
-      );
-      expect(sortedTokens(r.fullName), `round-trip lost/added tokens for "${c.input}" -> "${r.fullName}"`).toEqual(
-        sortedTokens(c.input)
-      );
+      const { fullName, verdict } = recompose(c.input);
+      if (verdict === OrderVerdict.Ambiguous || structuralException.has(c.category)) continue;
+      expect(nfc(fullName), `resolved round-trip changed order for "${c.input}" -> "${fullName}"`).toBe(nfc(c.input));
     }
   });
 
-  it('exactly restores western-baseline inputs', () => {
-    for (const input of ['John Smith', 'Mary Jane Watson']) {
-      const s = split(input);
-      const r = compose(
-        { given: s.given, family: s.family, ...(s.middle ? { middle: s.middle } : {}) },
-        { order: s.orderVerdict }
+  it('never loses or adds a token for ANY case (resolved, ambiguous, or structural exception)', () => {
+    for (const c of cases) {
+      const { fullName } = recompose(c.input);
+      expect(multiset(fullName), `round-trip lost/added tokens for "${c.input}" -> "${fullName}"`).toEqual(
+        multiset(c.input)
       );
-      expect(r.fullName).toBe(input);
     }
   });
 

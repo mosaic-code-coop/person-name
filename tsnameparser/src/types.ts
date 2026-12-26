@@ -1,4 +1,4 @@
-import type { OrderVerdict } from './enums';
+import type { OrderVerdict } from './enums.js';
 
 /** Thrown for input that is not a parseable name (empty / whitespace-only / non-string). */
 export class NameParseError extends Error {
@@ -9,7 +9,10 @@ export class NameParseError extends Error {
 }
 
 export interface SplitOptions {
-  /** BCP-47-ish language/region hint (e.g. 'zh', 'vi', 'es'). Optional; detected when absent. */
+  /**
+   * BCP-47-ish language/region hint (e.g. 'zh', 'zh-SG', 'vi', 'es'). Optional. No locale
+   * detection is performed; when absent, order is inferred from the lexicon/script alone.
+   */
   locale?: string;
 }
 
@@ -29,7 +32,7 @@ export interface SplitResult {
   nameSource: 'derived';
   /** Conflicting interpretations when orderVerdict === 'ambiguous'. */
   candidates?: ReadonlyArray<{ given: string | null; family: string | null; reason: string }>;
-  /** Locale actually used/detected, for provenance. */
+  /** The locale hint supplied by the caller and applied, for provenance. Not auto-detected. */
   localeUsed?: string;
 }
 

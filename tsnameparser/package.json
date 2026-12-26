@@ -5,13 +5,21 @@
   "type": "module",
   "description": "In-process, zero-runtime-dependency name split/compose with a culture-aware surname/particle lexicon. Categorical order verdict, never a numeric confidence score.",
   "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
+  "files": ["dist", "README.md", "DESIGN.md", "LICENSE"],
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "bench": "vitest run test/split.corpus.test.ts"
+    "bench": "vitest run test/split.corpus.test.ts",
+    "smoke": "npm run build && node -e \"import('./dist/index.js').then(m => { const s = m.split('Xi Jinping'); if (s.family !== 'Xi') throw new Error('smoke failed: ' + JSON.stringify(s)); console.log('smoke ok:', JSON.stringify(s)); })\""
   },
   "devDependencies": {
     "typescript": "^5.9.2",

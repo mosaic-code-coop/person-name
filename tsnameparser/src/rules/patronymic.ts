@@ -1,7 +1,7 @@
-import { lexicon } from '../lexicon/index';
-import { joinRaw, type Token } from '../tokenize';
-import { OrderVerdict } from '../enums';
-import type { Partition } from './types';
+import { lexicon } from '../lexicon/index.js';
+import { joinRaw, type Token } from '../tokenize.js';
+import { OrderVerdict } from '../enums.js';
+import type { Partition } from './types.js';
 
 /**
  * Patronymic cultures (Malay bin/binti, Arabic ibn/بن, Tamil/Indian a/l, s/o …): the

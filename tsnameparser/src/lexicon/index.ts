@@ -1,20 +1,18 @@
 /**
- * Typed lexicon loader. JSON data is compiled once into Set/Map indices shared by
- * split and compose. Lookups return a classification (a boolean/category) and never a
- * number: frequency/rank are curation metadata only and are deliberately not loaded here.
+ * Typed lexicon loader. JSON data is compiled once into Set indices shared by split and
+ * compose. Lookups return a classification (a boolean/category) and never a number:
+ * frequency/rank are curation metadata only and are deliberately not loaded here.
  */
-import { foldKey } from '../normalize';
-import zh from './data/surnames.zh.json';
-import ja from './data/surnames.ja.json';
-import vi from './data/surnames.vi.json';
-import ko from './data/surnames.ko.json';
-import western from './data/surnames.western.json';
-import iberian from './data/surnames.iberian.json';
-import givenWestern from './data/given.western.json';
-import particles from './data/particles.json';
-import honorifics from './data/honorifics.json';
-
-export type SurnameOrigin = 'zh' | 'ja' | 'vi' | 'ko' | 'western' | 'iberian';
+import { foldKey } from '../normalize.js';
+import zh from './data/surnames.zh.json' with { type: 'json' };
+import ja from './data/surnames.ja.json' with { type: 'json' };
+import vi from './data/surnames.vi.json' with { type: 'json' };
+import ko from './data/surnames.ko.json' with { type: 'json' };
+import western from './data/surnames.western.json' with { type: 'json' };
+import iberian from './data/surnames.iberian.json' with { type: 'json' };
+import givenWestern from './data/given.western.json' with { type: 'json' };
+import particles from './data/particles.json' with { type: 'json' };
+import honorifics from './data/honorifics.json' with { type: 'json' };
 
 export interface Lexicon {
   cjkRomanized: ReadonlySet<string>;
@@ -24,12 +22,17 @@ export interface Lexicon {
   koRomanized: ReadonlySet<string>;
   westernSurnames: ReadonlySet<string>;
   iberianSurnames: ReadonlySet<string>;
+  /** Union of the romanised East-Asian surname sets (zh pinyin + ja romaji + ko). */
+  eastAsianSurnameRomanized: ReadonlySet<string>;
+  /** Union of all romanised (Latin-script) surnames across origins. */
   anySurnameRomanized: ReadonlySet<string>;
   givenWestern: ReadonlySet<string>;
-  /** Han single-character surnames (segmentation). */
+  /** Han single-character surnames (simplified + traditional), for segmentation. */
   han1: ReadonlySet<string>;
-  /** Han two-character surnames (zh compound + ja kanji). */
+  /** Han two-character compound surnames (zh compound + ja kanji). */
   han2: ReadonlySet<string>;
+  /** Hangul single-syllable surnames, for segmentation. */
+  hangul1: ReadonlySet<string>;
   surnameParticles: ReadonlySet<string>;
   patronymicMarkers: ReadonlySet<string>;
   honorifics: ReadonlySet<string>;
@@ -53,6 +56,7 @@ export const lexicon: Lexicon = {
   koRomanized,
   westernSurnames,
   iberianSurnames,
+  eastAsianSurnameRomanized: new Set<string>([...cjkRomanized, ...jaRomaji, ...koRomanized]),
   anySurnameRomanized: new Set<string>([
     ...cjkRomanized,
     ...jaRomaji,
@@ -64,6 +68,7 @@ export const lexicon: Lexicon = {
   givenWestern: set(givenWestern.given),
   han1: new Set<string>(zh.han1),
   han2: new Set<string>([...zh.han2, ...ja.kanji2]),
+  hangul1: new Set<string>(ko.hangul),
   surnameParticles: set(particles.surname_particles),
   patronymicMarkers: set(particles.patronymic_markers),
   honorifics: set(honorifics.honorifics),

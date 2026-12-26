@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { compose, NameParseError } from '../src/index';
-import { OrderVerdict } from '../src/enums';
+import { compose, NameParseError } from '../src/index.js';
+import { OrderVerdict } from '../src/enums.js';
 
 describe('compose', () => {
   it('rejoins an Iberian surname particle atomically', () => {
@@ -61,8 +61,21 @@ describe('compose', () => {
     expect(viet.preferredName).toBe('Minh');
   });
 
+  it('never-bails on a part other than given/family (middle/prefix/suffix only)', () => {
+    expect(compose({ given: null, middle: 'Danger' }).fullName).toBe('Danger');
+    expect(compose({ given: null, prefix: 'Dr.' }).fullName).toBe('Dr.');
+    expect(compose({ given: null, family: null, suffix: 'Jr.' }).fullName).toBe('Jr.');
+  });
+
   it('throws when no displayable component is present', () => {
     expect(() => compose({ given: '', family: null })).toThrow(NameParseError);
     expect(() => compose({ given: null, family: '  ' })).toThrow(NameParseError);
+    expect(() => compose({ given: null, family: null })).toThrow(NameParseError);
+  });
+
+  it('throws NameParseError (not TypeError) on null input or a non-string part', () => {
+    expect(() => compose(null as never)).toThrow(NameParseError);
+    expect(() => compose({ given: 42 as never })).toThrow(NameParseError);
+    expect(() => compose({ given: 'John', family: {} as never })).toThrow(NameParseError);
   });
 });

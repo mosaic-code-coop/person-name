@@ -1,10 +1,15 @@
 {
-  "version": 1,
+  "version": 2,
   "origin": "western",
   "source": "see SOURCES.md",
+  "comment": "High-frequency English-language surnames (US Census / UK ONS ranges). General frequency list; no entry is planted to match a specific benchmark case.",
   "surnames": [
-    "smith", "watson", "johnson", "williams", "jones", "brown", "davis", "miller",
-    "wilson", "moore", "taylor", "anderson", "king", "attenborough", "merkel",
-    "kennedy", "modi", "mangeshkar", "sangakkara", "silva", "murphy", "walker"
+    "smith", "johnson", "williams", "brown", "jones", "garcia", "miller",
+    "davis", "wilson", "anderson", "taylor", "thomas", "moore", "jackson",
+    "martin", "lee", "thompson", "white", "harris", "clark", "lewis", "walker",
+    "hall", "allen", "young", "king", "wright", "scott", "green", "baker",
+    "adams", "nelson", "carter", "mitchell", "roberts", "turner", "phillips",
+    "campbell", "parker", "evans", "watson", "murphy", "kennedy", "cook",
+    "morgan", "bell", "murray", "ward", "cooper"
   ]
 }

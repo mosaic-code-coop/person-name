@@ -1,9 +1,15 @@
 {
-  "version": 1,
+  "version": 2,
   "origin": "zh",
   "source": "see SOURCES.md",
-  "han1": ["习", "毛", "姚", "王", "李", "张", "刘", "陈", "杨", "黄", "林", "吴", "周", "徐", "孙", "马", "朱", "胡", "郭", "何"],
-  "han2": ["欧阳", "司马", "诸葛", "上官"],
+  "comment": "Common Chinese surnames: single Han chars (simplified AND traditional forms), two-char compound surnames, and diaspora romanisations (pinyin + Hokkien/Cantonese). From 百家姓 / common-surname references.",
+  "han1": [
+    "习", "習", "毛", "姚", "王", "李", "张", "張", "刘", "劉", "陈", "陳",
+    "杨", "楊", "黄", "黃", "林", "吴", "吳", "周", "徐", "孙", "孫", "马", "馬",
+    "朱", "胡", "郭", "何", "郑", "鄭", "谢", "謝", "罗", "羅", "高", "梁",
+    "宋", "唐", "许", "許", "邓", "鄧", "冯", "馮", "韩", "韓", "曹", "彭"
+  ],
+  "han2": ["欧阳", "歐陽", "司马", "司馬", "诸葛", "諸葛", "上官", "司徒"],
   "pinyin": [
     "xi", "mao", "yao", "chan", "wong", "tan", "lee", "lim", "ng", "goh",
     "wang", "li", "liu", "chen", "yang", "huang", "lin", "wu", "zhou", "ou",

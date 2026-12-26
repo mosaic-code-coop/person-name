@@ -1,12 +1,17 @@
 {
-  "version": 1,
+  "version": 2,
   "origin": "iberian",
   "source": "see SOURCES.md",
+  "comment": "Most-frequent Spanish (INE) and Portuguese surnames, accented and unaccented forms. Frequency list; no entry is planted to match a specific benchmark case.",
   "surnames": [
-    "garcía", "garcia", "márquez", "marquez", "rodríguez", "rodriguez",
-    "lópez", "lopez", "gonzález", "gonzalez", "hernández", "hernandez",
-    "pérez", "perez", "sánchez", "sanchez", "ramírez", "ramirez",
-    "zapatero", "cervantes", "saavedra", "santos", "silva", "fernandes",
-    "fernández", "fernandez", "aveiro", "costa", "carmo"
+    "garcía", "garcia", "gonzález", "gonzalez", "rodríguez", "rodriguez",
+    "fernández", "fernandez", "lópez", "lopez", "martínez", "martinez",
+    "sánchez", "sanchez", "pérez", "perez", "gómez", "gomez", "martín",
+    "martin", "jiménez", "jimenez", "ruiz", "hernández", "hernandez",
+    "díaz", "diaz", "moreno", "muñoz", "munoz", "álvarez", "alvarez",
+    "romero", "márquez", "marquez",
+    "silva", "santos", "ferreira", "pereira", "oliveira", "costa",
+    "rodrigues", "martins", "sousa", "fernandes", "gonçalves", "goncalves",
+    "gomes", "lopes", "marques", "alves"
   ]
 }

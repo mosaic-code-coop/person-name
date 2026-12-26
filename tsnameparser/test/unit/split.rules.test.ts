@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { split, NameParseError } from '../../src/index';
-import { OrderVerdict } from '../../src/enums';
+import { split, NameParseError } from '../../src/index.js';
+import { OrderVerdict } from '../../src/enums.js';
 
 describe('split rules', () => {
   it('strips stacked honorifics and a suffix (fields the corpus scorer ignores)', () => {
@@ -87,6 +87,115 @@ describe('split rules', () => {
     expect(r.family).toBe('Park');
     expect(r.orderVerdict).toBe(OrderVerdict.FamilyFirst);
     expect(r.localeUsed).toBe('ko');
+  });
+
+  it('does NOT silently flip a Western name whose first token collides with a CJK/Vietnamese surname', () => {
+    // "lee"/"do" are romanised CJK/Vietnamese surnames, but the last token is a known
+    // Western surname, so these must read given-first, never family-first "Lee"/"Do".
+    const lee = split('Lee Smith');
+    expect(lee.family).toBe('Smith');
+    expect(lee.given).toBe('Lee');
+    expect(lee.orderVerdict).toBe(OrderVerdict.GivenFirst);
+    const doe = split('Do Smith');
+    expect(doe.family).toBe('Smith');
+    expect(doe.orderVerdict).toBe(OrderVerdict.GivenFirst);
+  });
+
+  it('bare-ASCII Vietnamese surname with a Western last token does not resolve family-first', () => {
+    const r = split('Le Ann Rimes');
+    expect(r.family).not.toBe('Le');
+    expect(r.orderVerdict).not.toBe(OrderVerdict.FamilyFirst);
+  });
+
+  it('does NOT resolve family-first for a collision surname whose trailing token is outside the lexicon', () => {
+    // "Lee"/"Tan"/"Ng" are romanised East-Asian surnames that also occur as Western names;
+    // with an unknown trailing token the order is genuinely ambiguous and must be flagged,
+    // never silently resolved family-first.
+    for (const input of ['Lee Harvey', 'Tan Mortensen', 'Ng Fournier']) {
+      const r = split(input);
+      expect(r.orderVerdict, `${input} must not resolve`).toBe(OrderVerdict.Ambiguous);
+      expect(r.candidates, `${input} should carry candidates`).toBeTruthy();
+    }
+  });
+
+  it('still resolves a DISTINCTIVE East-Asian surname family-first without a locale', () => {
+    for (const input of ['Mao Zedong', 'Xi Jinping', 'Yao Ming']) {
+      expect(split(input).orderVerdict, input).toBe(OrderVerdict.FamilyFirst);
+    }
+  });
+
+  it('flags the Portuguese devotional-given particle case as ambiguous, not resolved-wrong', () => {
+    const r = split('Maria do Carmo Fernandes');
+    expect(r.orderVerdict).toBe(OrderVerdict.Ambiguous);
+  });
+
+  it('keeps a stacked honorific before a "Family, Given" comma as prefix, not middle', () => {
+    const r = split('Dr. Smith, John');
+    expect(r.prefix).toBe('Dr.');
+    expect(r.given).toBe('John');
+    expect(r.family).toBe('Smith');
+    expect(r.middle).toBeUndefined();
+  });
+
+  it('segments traditional-Han family-first', () => {
+    const r = split('習近平');
+    expect(r.family).toBe('習');
+    expect(r.given).toBe('近平');
+    expect(r.orderVerdict).toBe(OrderVerdict.FamilyFirst);
+    const liu = split('劉德華');
+    expect(liu.family).toBe('劉');
+    expect(liu.given).toBe('德華');
+  });
+
+  it('segments a space-less Hangul name family-first', () => {
+    const r = split('박지성');
+    expect(r.family).toBe('박');
+    expect(r.given).toBe('지성');
+    expect(r.orderVerdict).toBe(OrderVerdict.FamilyFirst);
+  });
+
+  it('handles a native-script surname written with a space', () => {
+    const r = split('王 小明');
+    expect(r.family).toBe('王');
+    expect(r.given).toBe('小明');
+    expect(r.orderVerdict).toBe(OrderVerdict.FamilyFirst);
+  });
+
+  it('returns a surname-only Han compound as a mononym, not an empty given', () => {
+    const r = split('欧阳');
+    expect(r.given).toBe('欧阳');
+    expect(r.given).not.toBe('');
+  });
+
+  it('parses "Family, Given" comma order without leaking punctuation', () => {
+    const r = split('Smith, John');
+    expect(r.given).toBe('John');
+    expect(r.family).toBe('Smith');
+    for (const v of [r.given, r.family, r.middle, r.prefix, r.suffix, r.other]) {
+      if (v) expect(v).not.toContain(',');
+    }
+  });
+
+  it('parses a trailing comma-suffix', () => {
+    const r = split('John Smith, Jr.');
+    expect(r.given).toBe('John');
+    expect(r.family).toBe('Smith');
+    expect(r.suffix).toBe('Jr.');
+  });
+
+  it('honours a region-tagged family-first locale (zh-SG, ko-KR)', () => {
+    const sg = split('Lim Wei Ming', { locale: 'zh-SG' });
+    expect(sg.family).toBe('Lim');
+    expect(sg.orderVerdict).toBe(OrderVerdict.FamilyFirst);
+    const kr = split('Park Chan Wook', { locale: 'ko-KR' });
+    expect(kr.family).toBe('Park');
+    expect(kr.orderVerdict).toBe(OrderVerdict.FamilyFirst);
+  });
+
+  it('binds a leading surname particle to the family (van Gogh, de la Cruz)', () => {
+    expect(split('Vincent van Gogh').family).toBe('van Gogh');
+    const cruz = split('de la Cruz');
+    expect(cruz.family).toBe('de la Cruz');
   });
 
   it('throws on empty / whitespace input', () => {

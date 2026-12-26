@@ -1,4 +1,4 @@
-import { foldKey } from './normalize';
+import { foldKey } from './normalize.js';
 
 export interface Token {
   /** Original display spelling. */
@@ -16,6 +16,11 @@ export function tokenize(normalized: string): Token[] {
 /** A single-letter initial, with or without a trailing dot: "W", "W.", "A.". */
 export function isInitial(raw: string): boolean {
   return /^\p{Lu}\.?$/u.test(raw);
+}
+
+/** True if the token carries any non-ASCII letter (diacritics, native script). */
+export function hasNonAscii(raw: string): boolean {
+  return /[^\u0000-\u007F]/.test(raw);
 }
 
 export function joinRaw(tokens: Token[]): string {

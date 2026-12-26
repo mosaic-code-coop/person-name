@@ -1,4 +1,4 @@
-import type { OrderVerdict } from '../enums';
+import type { OrderVerdict } from '../enums.js';
 
 /** A structural partition proposed by a rule. */
 export interface Partition {
