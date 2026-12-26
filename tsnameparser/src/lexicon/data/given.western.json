@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "source": "see SOURCES.md",
+  "comment": "Western given names, used ONLY for westernised-CJK detection (adopted Western given + CJK surname). Supporting evidence only.",
+  "given": [
+    "lawrence", "tony", "harry", "david", "jackie", "john", "mary", "james",
+    "angela", "martin", "kevin", "michael", "peter", "paul", "maria", "ana",
+    "josé", "jose", "miguel", "gabriel", "kumar", "robert", "william", "george",
+    "thomas", "daniel", "andrew", "steven", "kenneth", "edward", "jenny", "grace"
+  ]
+}

@@ -1,9 +1,11 @@
 # `person-name` (`tsnameparser/`) — design / implementation plan
 
-> **Status: plan only. No engine code in this round** — per the task
-> ("produce a design/implementation plan only — do not write code yet") and the
-> reconciled pool plan. This document is the deliverable: the design the package will
-> be built against in a later round.
+> **Status: IMPLEMENTED.** The package was planned in a first round (this document) and
+> built in the implementation round per the approved hybrid plan. Source, tests and lexicon
+> data live alongside this file; see [`README.md`](README.md) for usage and the benchmark
+> result (51/57 = 89% on the frozen corpus, no locale hints). This document remains the
+> design of record — detection precedence, lexicon layout, ambiguity rules and open
+> questions.
 
 Zero-runtime-dependency TypeScript ESM library. npm `name: "person-name"`, living in the
 `tsnameparser/` subdir.

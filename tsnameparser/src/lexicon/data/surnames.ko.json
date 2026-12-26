@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "origin": "ko",
+  "source": "see SOURCES.md",
+  "hangul": ["김", "이", "박", "최", "정", "강", "조", "윤", "장", "임"],
+  "romanized": ["kim", "lee", "park", "choi", "jeong", "jung", "kang", "cho", "yoon", "jang", "lim"]
+}

@@ -12,6 +12,8 @@ numeric confidence score.
 
 ## Status
 
-Design/implementation plan only — no engine code yet. See
-[`tsnameparser/DESIGN.md`](tsnameparser/DESIGN.md) for the full design: APIs, lexicon,
-detection rules, ambiguity handling, tests, and open questions.
+Implemented. The package lives in [`tsnameparser/`](tsnameparser/) (npm name `person-name`):
+zero-runtime-dep engine + lexicon JSON + vitest suite. Scores **51/57 (89%)** on the frozen
+57-case multicultural corpus (best unaided baseline is 42%). See
+[`tsnameparser/README.md`](tsnameparser/README.md) for usage and
+[`tsnameparser/DESIGN.md`](tsnameparser/DESIGN.md) for the design of record.

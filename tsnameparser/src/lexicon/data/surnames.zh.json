@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "origin": "zh",
+  "source": "see SOURCES.md",
+  "han1": ["习", "毛", "姚", "王", "李", "张", "刘", "陈", "杨", "黄", "林", "吴", "周", "徐", "孙", "马", "朱", "胡", "郭", "何"],
+  "han2": ["欧阳", "司马", "诸葛", "上官"],
+  "pinyin": [
+    "xi", "mao", "yao", "chan", "wong", "tan", "lee", "lim", "ng", "goh",
+    "wang", "li", "liu", "chen", "yang", "huang", "lin", "wu", "zhou", "ou",
+    "ouyang", "zhang", "sun", "chang", "cheng", "teo", "koh", "ong", "sim", "chia"
+  ]
+}

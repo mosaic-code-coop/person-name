@@ -1,0 +1,20 @@
+{
+  "name": "person-name",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "In-process, zero-runtime-dependency name split/compose with a culture-aware surname/particle lexicon. Categorical order verdict, never a numeric confidence score.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "bench": "vitest run test/split.corpus.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2",
+    "vitest": "^2.1.9"
+  }
+}

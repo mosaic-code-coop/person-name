@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "origin": "iberian",
+  "source": "see SOURCES.md",
+  "surnames": [
+    "garcía", "garcia", "márquez", "marquez", "rodríguez", "rodriguez",
+    "lópez", "lopez", "gonzález", "gonzalez", "hernández", "hernandez",
+    "pérez", "perez", "sánchez", "sanchez", "ramírez", "ramirez",
+    "zapatero", "cervantes", "saavedra", "santos", "silva", "fernandes",
+    "fernández", "fernandez", "aveiro", "costa", "carmo"
+  ]
+}

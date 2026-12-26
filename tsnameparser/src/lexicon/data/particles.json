@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "source": "see SOURCES.md",
+  "surname_particles": ["de", "da", "do", "dos", "das", "van", "van der", "von", "del", "della", "di", "du", "la", "le", "den", "ter"],
+  "patronymic_markers": ["bin", "binti", "bte", "ibn", "bint", "anak", "a/l", "a/p", "s/o", "d/o", "بن", "بنت"],
+  "arabic_family": ["al", "el", "al-", "el-"],
+  "two_surname_locales": ["es", "pt"]
+}

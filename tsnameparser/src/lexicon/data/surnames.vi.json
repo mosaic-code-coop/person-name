@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "origin": "vi",
+  "source": "see SOURCES.md",
+  "surnames": [
+    "nguyễn", "nguyen", "trần", "tran", "lê", "le", "phạm", "pham",
+    "hoàng", "hoang", "huỳnh", "huynh", "phan", "vũ", "vu", "võ", "vo",
+    "đặng", "dang", "bùi", "bui", "đỗ", "do", "hồ", "ho", "ngô", "ngo", "dương", "duong"
+  ],
+  "middleMarkers": ["văn", "thị"]
+}

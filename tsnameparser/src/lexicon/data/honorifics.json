@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "source": "see SOURCES.md",
+  "honorifics": [
+    "dr.", "dr", "prof.", "prof", "sir", "dame", "rev.", "rev", "fr.", "st.",
+    "mr.", "mr", "mrs.", "mrs", "ms.", "ms", "miss", "mx.",
+    "lt.", "col.", "gen.", "capt.", "maj.", "sgt.", "cmdr.", "hon.", "pres."
+  ],
+  "suffixes": ["jr.", "jr", "sr.", "sr", "ii", "iii", "iv", "v", "phd", "ph.d.", "md", "m.d.", "esq.", "esq"]
+}

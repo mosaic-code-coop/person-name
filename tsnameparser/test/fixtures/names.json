@@ -1,0 +1,78 @@
+{
+  "about": "Benchmark corpus for fullName -> {given, family} splitting. `expected` encodes the CULTURALLY-CORRECT split per each name's own convention, which is exactly where western last=family parsers fail. family: null means the culture/record has no inherited family name (mononyms, patronymic cultures, no-surname cultures); a parser that emits a family token for these is wrong. Multi-token family (e.g. Spanish two-surname) must match in full. Native-script entries test tokenisation beyond Latin.",
+  "cases": [
+    { "id": "west-1", "category": "western-baseline", "script": "latin", "input": "John Smith", "expected": { "given": "John", "family": "Smith" }, "note": "Baseline. last=family works." },
+    { "id": "west-2", "category": "western-baseline", "script": "latin", "input": "Mary Jane Watson", "expected": { "given": "Mary", "middle": "Jane", "family": "Watson" }, "note": "Middle name." },
+
+    { "id": "pt-1", "category": "portuguese", "script": "latin", "input": "José da Silva", "expected": { "given": "José", "family": "da Silva" }, "note": "Particle 'da' belongs to the surname." },
+    { "id": "pt-2", "category": "portuguese", "script": "latin", "input": "Cristiano Ronaldo dos Santos Aveiro", "expected": { "given": "Cristiano Ronaldo", "family": "dos Santos Aveiro" }, "note": "Composite given + two-part surname with particle." },
+    { "id": "pt-3", "category": "portuguese", "script": "latin", "input": "Maria do Carmo Fernandes", "expected": { "given": "Maria do Carmo", "family": "Fernandes" }, "note": "'do Carmo' is part of the composite given name, not the surname." },
+
+    { "id": "es-1", "category": "spanish", "script": "latin", "input": "Gabriel García Márquez", "expected": { "given": "Gabriel", "family": "García Márquez" }, "note": "Two surnames: paternal + maternal. last=family drops the paternal surname." },
+    { "id": "es-2", "category": "spanish", "script": "latin", "input": "Ana María Rodríguez López", "expected": { "given": "Ana María", "family": "Rodríguez López" }, "note": "Composite given + two surnames." },
+    { "id": "es-3", "category": "spanish", "script": "latin", "input": "José Luis Rodríguez Zapatero", "expected": { "given": "José Luis", "family": "Rodríguez Zapatero" }, "note": "Two given + two family." },
+    { "id": "es-4", "category": "spanish", "script": "latin", "input": "Miguel de Cervantes Saavedra", "expected": { "given": "Miguel", "family": "de Cervantes Saavedra" }, "note": "Particle 'de' + two surnames." },
+
+    { "id": "id-1", "category": "indonesian", "script": "latin", "input": "Sukarno", "expected": { "given": "Sukarno", "family": null }, "note": "Javanese mononym. No family name." },
+    { "id": "id-2", "category": "indonesian", "script": "latin", "input": "Susilo Bambang Yudhoyono", "expected": { "given": "Susilo Bambang Yudhoyono", "family": null }, "note": "Multiple given names, no inherited surname (Javanese)." },
+    { "id": "id-3", "category": "indonesian", "script": "latin", "input": "Joko Widodo", "expected": { "given": "Joko Widodo", "family": null }, "note": "Two given names, no family name." },
+
+    { "id": "my-1", "category": "malaysian", "script": "latin", "input": "Najib bin Abdul Razak", "expected": { "given": "Najib", "family": null }, "note": "Malay patronymic: 'bin Abdul Razak' = son of Abdul Razak, not a surname." },
+    { "id": "my-2", "category": "malaysian", "script": "latin", "input": "Nurul Izzah binti Anwar", "expected": { "given": "Nurul Izzah", "family": null }, "note": "Patronymic 'binti' (daughter of)." },
+    { "id": "my-3", "category": "malaysian", "script": "latin", "input": "Lim Guan Eng", "expected": { "given": "Guan Eng", "family": "Lim" }, "note": "Chinese-Malaysian: family name FIRST." },
+    { "id": "my-4", "category": "malaysian", "script": "latin", "input": "Samy a/l Vellu", "expected": { "given": "Samy", "family": null }, "note": "Indian-Malaysian patronymic 'a/l' (anak lelaki = son of)." },
+
+    { "id": "zh-lat-1", "category": "chinese-latin", "script": "latin", "input": "Xi Jinping", "expected": { "given": "Jinping", "family": "Xi" }, "note": "Pinyin, family name FIRST. last=family inverts it." },
+    { "id": "zh-lat-2", "category": "chinese-latin", "script": "latin", "input": "Mao Zedong", "expected": { "given": "Zedong", "family": "Mao" }, "note": "Family first." },
+    { "id": "zh-lat-3", "category": "chinese-latin", "script": "latin", "input": "Yao Ming", "expected": { "given": "Ming", "family": "Yao" }, "note": "Family first." },
+    { "id": "zh-lat-4", "category": "chinese-latin", "script": "latin", "input": "Jackie Chan", "expected": { "given": "Jackie", "family": "Chan" }, "note": "Westernised given-first order; last=family happens to work. Contrast case." },
+
+    { "id": "sg-1", "category": "singaporean-chinese", "script": "latin", "input": "Lawrence Wong Shyun Tsai", "expected": { "given": "Lawrence", "middle": "Shyun Tsai", "family": "Wong" }, "note": "Singaporean form: adopted Western given + Chinese surname (2nd token) + Chinese given names. Family is 'Wong', NOT the last token 'Tsai'. Given is the Western name, not the Chinese given." },
+    { "id": "sg-2", "category": "singaporean-chinese", "script": "latin", "input": "Tony Tan Keng Yam", "expected": { "given": "Tony", "middle": "Keng Yam", "family": "Tan" }, "note": "Western given + surname 'Tan' + Chinese given 'Keng Yam'. last=family wrongly picks 'Yam'." },
+    { "id": "sg-3", "category": "singaporean-chinese", "script": "latin", "input": "Harry Lee Kuan Yew", "expected": { "given": "Harry", "middle": "Kuan Yew", "family": "Lee" }, "note": "Adopted 'Harry' + surname 'Lee' + Chinese given 'Kuan Yew'." },
+    { "id": "sg-4", "category": "singaporean-chinese", "script": "latin", "input": "David Lim Wei Ming", "expected": { "given": "David", "middle": "Wei Ming", "family": "Lim" }, "note": "Western given + surname 'Lim' + Chinese given 'Wei Ming'." },
+
+    { "id": "zh-han-1", "category": "chinese-han", "script": "native", "input": "习近平", "expected": { "given": "近平", "family": "习" }, "note": "Han characters, family char first. No whitespace to tokenise on." },
+    { "id": "zh-han-2", "category": "chinese-han", "script": "native", "input": "毛泽东", "expected": { "given": "泽东", "family": "毛" }, "note": "Family char first." },
+    { "id": "zh-han-3", "category": "chinese-han", "script": "native", "input": "姚明", "expected": { "given": "明", "family": "姚" }, "note": "Two-char name." },
+
+    { "id": "ja-lat-1", "category": "japanese-latin", "script": "latin", "input": "Yamada Tarō", "expected": { "given": "Tarō", "family": "Yamada" }, "note": "Native order: family first." },
+    { "id": "ja-lat-2", "category": "japanese-latin", "script": "latin", "input": "Haruki Murakami", "expected": { "given": "Haruki", "family": "Murakami" }, "note": "Westernised given-first; last=family works. Contrast case." },
+
+    { "id": "ja-han-1", "category": "japanese-han", "script": "native", "input": "山田太郎", "expected": { "given": "太郎", "family": "山田" }, "note": "Kanji, family first, no separator." },
+    { "id": "ja-han-2", "category": "japanese-han", "script": "native", "input": "村上春樹", "expected": { "given": "春樹", "family": "村上" }, "note": "Family first." },
+
+    { "id": "ar-lat-1", "category": "arabic-latin", "script": "latin", "input": "Fatima Al-Sayed", "expected": { "given": "Fatima", "family": "Al-Sayed" }, "note": "Nisba 'Al-Sayed' used as family; last=family works here." },
+    { "id": "ar-lat-2", "category": "arabic-latin", "script": "latin", "input": "Ahmad ibn Hanbal", "expected": { "given": "Ahmad", "family": null }, "note": "Classical nasab 'ibn Hanbal' = son of Hanbal, a patronymic, not a surname." },
+    { "id": "ar-lat-3", "category": "arabic-latin", "script": "latin", "input": "Muhammad al-Farisi", "expected": { "given": "Muhammad", "family": "al-Farisi" }, "note": "Nisba as family; particle 'al-'." },
+
+    { "id": "ar-nat-1", "category": "arabic-native", "script": "native", "input": "محمد الفارسي", "expected": { "given": "محمد", "family": "الفارسي" }, "note": "RTL. Given + nisba." },
+    { "id": "ar-nat-2", "category": "arabic-native", "script": "native", "input": "أحمد بن علي", "expected": { "given": "أحمد", "family": null }, "note": "RTL. Patronymic 'بن علي' (bin Ali), not a surname." },
+    { "id": "ar-nat-3", "category": "arabic-native", "script": "native", "input": "فاطمة الزهراء", "expected": { "given": "فاطمة الزهراء", "family": null }, "note": "RTL. Compound given name, no surname." },
+
+    { "id": "vi-1", "category": "vietnamese", "script": "latin", "input": "Nguyễn Văn An", "expected": { "given": "An", "middle": "Văn", "family": "Nguyễn" }, "note": "Order: family, middle, given. Person is addressed by the GIVEN name 'An' (last token). last=family picks 'An' as family — exactly wrong." },
+    { "id": "vi-2", "category": "vietnamese", "script": "latin", "input": "Lê Thị Hoa", "expected": { "given": "Hoa", "middle": "Thị", "family": "Lê" }, "note": "Family first; 'Thị' is a common female middle marker." },
+    { "id": "vi-3", "category": "vietnamese", "script": "latin", "input": "Hồ Chí Minh", "expected": { "given": "Chí Minh", "family": "Hồ" }, "note": "Family first." },
+
+    { "id": "lk-1", "category": "srilankan", "script": "latin", "input": "W. A. Silva", "expected": { "given": "W. A.", "family": "Silva" }, "note": "Sinhalese: initials expand to given names, surname last. Parser must keep the initials as given." },
+    { "id": "lk-2", "category": "srilankan", "script": "latin", "input": "Kumar Sangakkara", "expected": { "given": "Kumar", "family": "Sangakkara" }, "note": "last=family works. Contrast case." },
+    { "id": "lk-3", "category": "srilankan", "script": "latin", "input": "Muttiah Muralitharan", "expected": { "given": "Muralitharan", "family": null }, "note": "Tamil: 'Muttiah' is the father's name (patronymic prefix); 'Muralitharan' is the given name. No family surname." },
+
+    { "id": "in-1", "category": "indian", "script": "latin", "input": "Narendra Modi", "expected": { "given": "Narendra", "family": "Modi" }, "note": "North Indian given + surname; last=family works." },
+    { "id": "in-2", "category": "indian", "script": "latin", "input": "A. R. Rahman", "expected": { "given": "Rahman", "family": null }, "note": "South Indian: 'A. R.' are father/initial prefixes; known by given name 'Rahman'. No family surname." },
+    { "id": "in-3", "category": "indian", "script": "latin", "input": "Lata Mangeshkar", "expected": { "given": "Lata", "family": "Mangeshkar" }, "note": "Given + surname; works." },
+    { "id": "in-4", "category": "indian", "script": "latin", "input": "Rajinikanth", "expected": { "given": "Rajinikanth", "family": null }, "note": "South Indian mononym (no surname)." },
+
+    { "id": "mono-1", "category": "mononym", "script": "latin", "input": "Prince", "expected": { "given": "Prince", "family": null }, "note": "Single name." },
+    { "id": "mono-2", "category": "mononym", "script": "latin", "input": "Madonna", "expected": { "given": "Madonna", "family": null }, "note": "Single name." },
+    { "id": "mono-3", "category": "mononym", "script": "latin", "input": "Pelé", "expected": { "given": "Pelé", "family": null }, "note": "Single name with diacritic." },
+    { "id": "mono-4", "category": "mononym", "script": "latin", "input": "Teresa", "expected": { "given": "Teresa", "family": null }, "note": "Single name." },
+
+    { "id": "hon-1", "category": "honorific-suffix", "script": "latin", "input": "Dr. Martin Luther King Jr.", "expected": { "honorific": "Dr.", "given": "Martin", "middle": "Luther", "family": "King", "suffix": "Jr." }, "note": "Honorific + middle + suffix." },
+    { "id": "hon-2", "category": "honorific-suffix", "script": "latin", "input": "Prof. Sir David Attenborough", "expected": { "honorific": "Prof. Sir", "given": "David", "family": "Attenborough" }, "note": "Stacked honorifics." },
+    { "id": "hon-3", "category": "honorific-suffix", "script": "latin", "input": "Rev. Dr. John Smith III", "expected": { "honorific": "Rev. Dr.", "given": "John", "family": "Smith", "suffix": "III" }, "note": "Stacked honorifics + Roman-numeral suffix." },
+    { "id": "hon-4", "category": "honorific-suffix", "script": "latin", "input": "Ms. Angela Merkel", "expected": { "honorific": "Ms.", "given": "Angela", "family": "Merkel" }, "note": "Simple honorific." },
+    { "id": "hon-5", "category": "honorific-suffix", "script": "latin", "input": "Lt. Col. James P. Anderson Jr.", "expected": { "honorific": "Lt. Col.", "given": "James", "middle": "P.", "family": "Anderson", "suffix": "Jr." }, "note": "Rank honorific + middle initial + suffix." },
+    { "id": "hon-6", "category": "honorific-suffix", "script": "latin", "input": "Mr. John Fitzgerald Kennedy", "expected": { "honorific": "Mr.", "given": "John", "middle": "Fitzgerald", "family": "Kennedy" }, "note": "Honorific + middle." }
+  ]
+}

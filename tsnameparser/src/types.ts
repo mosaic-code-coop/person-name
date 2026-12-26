@@ -1,0 +1,61 @@
+import type { OrderVerdict } from './enums';
+
+/** Thrown for input that is not a parseable name (empty / whitespace-only / non-string). */
+export class NameParseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NameParseError';
+  }
+}
+
+export interface SplitOptions {
+  /** BCP-47-ish language/region hint (e.g. 'zh', 'vi', 'es'). Optional; detected when absent. */
+  locale?: string;
+}
+
+export interface SplitResult {
+  /** Given name(s). null only for a pure-surname fragment; otherwise populated. */
+  given: string | null;
+  /** Family name. null = no inherited family name (mononym / patronymic culture). */
+  family: string | null;
+  middle?: string;
+  /** Honorific(s): "Dr.", "Prof. Sir". */
+  prefix?: string;
+  /** Generational / post-nominal suffix: "Jr.", "III". */
+  suffix?: string;
+  /** Lossless patronymic / remainder material ("bin Abdul Razak", "a/l Vellu"). */
+  other?: string;
+  orderVerdict: OrderVerdict;
+  nameSource: 'derived';
+  /** Conflicting interpretations when orderVerdict === 'ambiguous'. */
+  candidates?: ReadonlyArray<{ given: string | null; family: string | null; reason: string }>;
+  /** Locale actually used/detected, for provenance. */
+  localeUsed?: string;
+}
+
+export interface ComposeInput {
+  given: string | null;
+  family?: string | null;
+  middle?: string;
+  prefix?: string;
+  suffix?: string;
+  other?: string;
+  preferredName?: string;
+}
+
+export interface ComposeOptions {
+  locale?: string;
+  order?: OrderVerdict;
+  /** When true, seed a locale-appropriate preferredName. Default false (no inference). */
+  alwaysGuess?: boolean;
+}
+
+export interface ComposeResult {
+  fullName: string;
+  /** Present ONLY when alwaysGuess seeded it; otherwise omitted (caller's value is not echoed). */
+  preferredName?: string;
+  orderVerdict: OrderVerdict;
+  nameSource: 'derived';
+  /** Present when orderVerdict === 'ambiguous'. */
+  ambiguousReason?: string;
+}

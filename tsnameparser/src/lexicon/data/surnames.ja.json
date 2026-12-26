@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "origin": "ja",
+  "source": "see SOURCES.md",
+  "kanji2": ["山田", "村上", "佐藤", "鈴木", "田中", "渡辺", "高橋", "伊藤", "中村", "小林"],
+  "romaji": [
+    "yamada", "murakami", "sato", "suzuki", "tanaka", "watanabe", "takahashi",
+    "ito", "nakamura", "kobayashi", "kato", "yoshida", "yamamoto", "saito"
+  ]
+}
