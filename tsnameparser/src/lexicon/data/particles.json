@@ -2,6 +2,6 @@
   "version": 2,
   "source": "see SOURCES.md",
   "comment": "surname_particles: nobiliary/toponymic particles that bind to the surname that follows them (single tokens; a multi-token run such as 'van der' is matched token-by-token). patronymic_markers: parentage markers whose referent is NOT an inherited family name.",
-  "surname_particles": ["de", "da", "do", "dos", "das", "van", "von", "der", "den", "del", "della", "di", "du", "la", "le", "ter"],
+  "surname_particles": ["de", "da", "do", "dos", "das", "van", "von", "der", "den", "del", "della", "di", "du", "la", "le", "ter", "ó"],
   "patronymic_markers": ["bin", "binti", "bte", "ibn", "bint", "anak", "a/l", "a/p", "s/o", "d/o", "بن", "بنت"]
 }

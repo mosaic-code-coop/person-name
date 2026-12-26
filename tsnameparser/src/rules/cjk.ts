@@ -1,6 +1,6 @@
 import { lexicon } from '../lexicon/index.js';
 import { joinRaw, hasNonAscii, type Token } from '../tokenize.js';
-import { isNativeSurname } from '../detect/script.js';
+import { isNativeSurname, isRomanizedCjkGiven, isTitleCaseLatin } from '../detect/script.js';
 import { isCollidingRomanized, VI_COLLIDING } from '../collision.js';
 import { OrderVerdict } from '../enums.js';
 import type { Partition } from './types.js';
@@ -8,6 +8,27 @@ import type { Partition } from './types.js';
 /** A romanised CJK/Korean surname (any of the East-Asian romanised sets). */
 function isEastAsianSurname(key: string): boolean {
   return lexicon.eastAsianSurnameRomanized.has(key);
+}
+
+/**
+ * Romanised East-Asian family-first by orthography: "Bong Joon-ho", "Sun Yat-sen". Two tokens
+ * where the SECOND is a hyphenated-syllable romanised given (lowercase second syllable — see
+ * isRomanizedCjkGiven) and the first is a plain title-case word → the first token is the
+ * family. The hyphenated-given shape is a strong enough signal to resolve even a collision
+ * surname (Sun), and it never matches a double-barrelled Western surname ("Connor-Williams",
+ * capital after the hyphen).
+ */
+export function matchRomanizedCjkGiven(tokens: Token[]): Partition | null {
+  if (tokens.length !== 2) return null;
+  const [family, given] = tokens as [Token, Token];
+  if (!isRomanizedCjkGiven(given.raw)) return null;
+  if (!isTitleCaseLatin(family.raw) || family.raw.includes('-')) return null;
+  return {
+    given: given.raw,
+    family: family.raw,
+    orderVerdict: OrderVerdict.FamilyFirst,
+    reason: `romanised East-Asian given "${given.raw}" (hyphenated syllables) → first token "${family.raw}" is the family`,
+  };
 }
 
 /**

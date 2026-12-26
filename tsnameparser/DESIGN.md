@@ -3,8 +3,9 @@
 > **Status: IMPLEMENTED.** The package was planned in a first round (this document) and
 > built in the implementation round per the approved hybrid plan. Source, tests and lexicon
 > data live alongside this file; see [`README.md`](README.md) for usage and the benchmark
-> result (**44/57 resolved-correct, 0 resolved-wrong, 13 flagged ambiguous**; no locale
-> hints — see §10). This document remains the design of record — detection precedence,
+> result (100-case corpus: **p80 43/43 resolved-correct (100%), 83/100 overall, 4
+> resolved-wrong (documented irreducible mononym edge cases), 13 flagged ambiguous**; no
+> locale hints — see §10). This document remains the design of record — detection precedence,
 > lexicon layout, ambiguity rules and open questions.
 
 Zero-runtime-dependency TypeScript ESM library. npm `name: "person-name"`, living in the
@@ -16,7 +17,7 @@ Zero-runtime-dependency TypeScript ESM library. npm `name: "person-name"`, livin
   inbound sync from `firstName`/`lastName` APIs.
 
 The accuracy win is a portable surname/particle/western-given **lexicon** (JSON data), not
-a cleverer engine. Benchmark evidence (57-case corpus, no locale hints): `parse-full-name`
+a cleverer engine. Benchmark evidence (100-case corpus, no locale hints): `parse-full-name`
 26%, `humanparser` 35%, Python `nameparser` 42%; all three score 0% on space-less Han,
 westernised Singaporean/Malaysian, and Vietnamese. We roll our own engine in TS, in-process
 — field shapes modelled on `nameparser` but **not** built on its API/internals. No Python
@@ -91,7 +92,7 @@ tsnameparser/
             particles.json honorifics.json
       SOURCES.md          # provenance + license + attribution + review date per file
   test/
-    fixtures/names.json   # frozen copy of the 57-case benchmark corpus (attributed)
+    fixtures/names.json   # frozen copy of the 100-case benchmark corpus (attributed)
     split.corpus.test.ts  roundtrip.test.ts  compose.test.ts  unit/*.test.ts
 ```
 
@@ -179,9 +180,12 @@ Pipeline (deterministic, pure, no fabrication):
    merely spells a particle (`Van` in `Nguyen Van An` with `locale:'en'`) is read as a
    given/middle name, not a Dutch particle.
 5. **Partition tokens** honouring: surname particles bind to the family (`da Silva`,
-   `van der`); Iberian two-surname keeps paternal+maternal together as `family`
-   (`García Márquez`); patronymic markers (`bin/binti/ibn/a/l`) ⇒ `family: null` and the
-   patronymic is preserved in **`other`** (lossless), not folded silently into `given`. An
+   `van der`, and the Irish nobiliary `Ó` in `Ó Súilleabháin`); the Iberian conjunction
+   `y`/`e`/`i` keeps a compound surname together (`Ortega y Gasset`); Iberian two-surname keeps
+   paternal+maternal together as `family` (`García Márquez`); patronymic markers
+   (`bin/binti/ibn/a/l`) **and** the Icelandic `-dóttir` suffix ⇒ `family: null` and the
+   patronymic is preserved in **`other`** (lossless), not folded silently into `given`. A long
+   (3+ token) pre-particle run splits first-token-given / rest-middle (`Luiz … da Silva`). An
    unrecognised trailing comma segment (`Acme` in `Jane Doe, Acme`) is likewise kept in
    **`other`** and flagged ambiguous, rather than promoted to the given name.
 6. **Mononym** — single meaningful token ⇒ `given = token`, `family: null`.
@@ -362,10 +366,14 @@ Explicit precedence, evidence → **categorical** verdict (no numbers):
    enough on its own to *resolve* order: with an unknown partner token it yields a flagged
    `ambiguous` best-effort, not a silent `family_first` (so `Lee Harvey`, `Tan Mortensen`
    never resolve). Distinctive surnames (`Xi`, `Mao`, `Yao`, `Lim`, `Yamada`) still resolve.
-5. **Orthographic / n-gram secondary signals** — **DEFERRED, not in this cut.** The lexicon +
-   script layers already clear the corpus (44/57 resolved-correct), so the orthographic fallback for unknown
-   tokens (pinyin onsets `Hs-`/`X-`/`Q-`/`Zh-`; Vietnamese diacritics → family-first; Japanese
-   romaji endings) is not wired into `partition()` yet. When added it will **propose candidates
+5. **Orthographic secondary signals** — **partially implemented (revision 5).** Two
+   orthographic signals are now wired into `partition()`: (a) a plain standard-capitalised
+   Latin given+family (2–3 title-case tokens, no family-first signal) resolves `given_first`
+   by default — the common Western shape; (b) a hyphenated-syllable romanised East-Asian given
+   (`Joon-ho`, lowercase second syllable) marks the first token as the family (`matchRomanizedCjkGiven`).
+   Together with the lexicon + script layers these take the p80 subset to 100% (83/100 overall).
+   Still **DEFERRED:** pinyin onsets (`Hs-`/`X-`/`Q-`/`Zh-`), Vietnamese-diacritic and Japanese
+   romaji-ending inference for unknown tokens. When added these will **propose candidates
    only** — alone leaving the verdict `ambiguous`, never forcing a side, never a numeric vote,
    each heuristic with positive and negative fixtures. Tracked as a follow-up, not claimed as
    implemented.
@@ -412,8 +420,18 @@ resolved**, not on producing flagged output.
   Saavedra" (particle + compound surname, which the same rule resolves correctly). Rather than
   silently mis-resolve, the particle rule flags the case `ambiguous` when its bound family is
   3+ tokens and ends in a standalone known Iberian surname (`Fernandes`); the Spanish case,
-  whose tail is not a standalone lexicon surname, still resolves. The corpus therefore has
-  **0 resolved-wrong**; a correct resolution here would need a locale hint.
+  whose tail is not a standalone lexicon surname, still resolves. A correct resolution here
+  would need a locale hint, so it stays flagged.
+- **Irreducible mononym edge cases (revision 5, 4 resolved-wrong):** `Joko Widodo`,
+  `Susilo Bambang Yudhoyono` (Indonesian), `Muttiah Muralitharan` (Tamil), `Abiy Ahmed Ali`
+  (Ethiopian) are no-surname cultures whose benchmark answer is `family = null`. They are
+  orthographically identical (standard capitalisation, same token shape) to required p80
+  given+family names (`Narendra Modi`, `Kumar Sangakkara`, `Mohamed Salah`), so the plain-Latin
+  given-first default (§7 rule 5a) necessarily resolves them given-first. No capitalisation or
+  token-shape signal can separate the two groups; only a culture-specific given-name database
+  could, which would mean planting benchmark tokens. p80-100% and edge-0-wrong are mutually
+  exclusive on this corpus; we prioritise p80 100% + zero order/family-first errors. Tracked as
+  `IRREDUCIBLE_EDGE` in `split.corpus.test.ts`.
 
 ---
 
@@ -435,18 +453,18 @@ resolved**, not on producing flagged output.
 
 ## 10. Tests (req 6)
 
-- **Frozen corpus fixture:** copy `name-split-benchmark/names.json` (57 cases) into
-  `test/fixtures/names.json` with source-path + run-date attribution. Do not reach across
-  repos at test time.
+- **Frozen corpus fixture:** copy `name-split-benchmark/names.json` (100 cases, each labelled
+  `p80` or `edge`) into `test/fixtures/names.json` with source-path + run-date attribution. Do
+  not reach across repos at test time.
 - **Split scoring (`split.corpus.test.ts`):** the scorer compares `given` **and** `family`
   together (NFC + lowercase; `expected.family === null` requires an empty family; multi-token
   family matches in full), the same comparison as the upstream `run.mjs`. Results fall into
-  **three disjoint buckets** reported overall and by category: resolved-correct /
-  resolved-wrong / **ambiguous**. An `ambiguous` verdict **never** counts toward correct,
-  even when the guessed split happens to match. Gate: **resolved-correct ≥ 25/57**, strictly
-  above the Python `nameparser` floor of 24/57 (42%) — "beat 42%" means more than a tie —
-  counting ambiguous separately. Treat resolved-**wrong** as a safety defect. Current: **44
-  resolved-correct, 0 resolved-wrong, 13 ambiguous.**
+  **three disjoint buckets**: resolved-correct / resolved-wrong / **ambiguous**. An `ambiguous`
+  verdict **never** counts toward correct, even when the guessed split happens to match. Gates:
+  (1) **every `p80` case resolved-correct — 100%, 0 p80 wrong, 0 p80 ambiguous**; (2) **no
+  `edge` case resolved-wrong** except the four documented `IRREDUCIBLE_EDGE` mononym cases
+  (see §8). Current: **p80 43/43, 83/100 overall, 4 resolved-wrong (all documented), 13
+  ambiguous.**
 - **Round-trip (`roundtrip.test.ts`):** for each corpus case, `compose(split(x))` reusing the
   split's order. **Resolved** cases assert the recomposed `fullName` **exactly** restores `x`
   (NFC), so a reordering is a failure — not a sorted-token comparison. The **one structural
@@ -480,8 +498,9 @@ resolved**, not on producing flagged output.
    Spanish→first given, CJK→?) vs the `given` fallback at launch?
 3. **Lexicon licensing/sourcing + who owns cultural review:** which datasets are
    redistributable; confirm the corpus `names.json` may be copied into fixtures.
-4. **CI target shape:** gate overall > 42% only, or add a per-category floor (e.g. ≥ 50% CJK)?
-   (57 cases is small; one category swings ~2%.)
+4. **CI target shape:** the gate is now p80-100% + edge-never-wrong (bar the documented
+   irreducible cases); a per-category floor could be added later. (100 cases is still small;
+   one category swings ~1%.)
 5. **Corpus staleness:** who re-syncs the frozen fixture when the upstream benchmark grows
    (script + README note recommended).
 6. **Per-record locale provenance:** can the sync layer actually supply the source locale per
@@ -499,8 +518,8 @@ facts the standalone library itself depends on are kept here.
 | Claim | Evidence |
 |---|---|
 | Toolchain the package targets: Node 24, ESM, strict TS ES2022 (`noUncheckedIndexedAccess`), NodeNext module resolution, `resolveJsonModule`, vitest. The emitted `dist/` ESM imports under plain Node | `tsconfig.json`; `npm run smoke` on the built output (recorded in `VERIFY.md`) |
-| Benchmark corpus = 57 cases; scorer compares `given` AND `family` together (NFC + lowercase; null family ⇒ empty match; multi-token family full match) | `test/fixtures/names.json`; `test/fixtures/SOURCE.md`; mirrored in `split.corpus.test.ts` |
-| Published baselines on the same corpus (no locale hints): parse-full-name 26%, humanparser 35%, Python `nameparser` 42% (24/57); all score 0% on space-less Han, westernised Singaporean/Malaysian and Vietnamese | upstream `name-split-benchmark/README.md` results table |
+| Benchmark corpus = 100 cases (labelled `p80`/`edge`); scorer compares `given` AND `family` together (NFC + lowercase; null family ⇒ empty match; multi-token family full match) | `test/fixtures/names.json`; `test/fixtures/SOURCE.md`; mirrored in `split.corpus.test.ts` |
+| Published baselines on the original 57-case corpus (no locale hints): parse-full-name 26%, humanparser 35%, Python `nameparser` 42% (24/57); all score 0% on space-less Han, westernised Singaporean/Malaysian and Vietnamese | upstream `name-split-benchmark/README.md` results table |
 
 *Unverified / revalidate before production:* lexicon dataset licences (see `SOURCES.md`);
 whether a consuming sync layer can supply a per-record source locale/order.

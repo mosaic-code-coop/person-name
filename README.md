@@ -13,7 +13,8 @@ numeric confidence score.
 ## Status
 
 Implemented. The package lives in [`tsnameparser/`](tsnameparser/) (npm name `person-name`):
-zero-runtime-dep engine + lexicon JSON + vitest suite. Scores **51/57 (89%)** on the frozen
-57-case multicultural corpus (best unaided baseline is 42%). See
+zero-runtime-dep engine + lexicon JSON + vitest suite. On the 100-case multicultural corpus
+(no locale hints) it resolves **100% of the p80 subset (43/43)** correctly and **83/100
+overall** (best unaided baseline is 42%). See
 [`tsnameparser/README.md`](tsnameparser/README.md) for usage and
 [`tsnameparser/DESIGN.md`](tsnameparser/DESIGN.md) for the design of record.

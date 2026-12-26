@@ -44,9 +44,8 @@ split('Najib bin Abdul Razak');
 // { given: 'Najib', family: null, other: 'bin Abdul Razak',
 //   orderVerdict: 'given_first', nameSource: 'derived' }
 
-split('Zorbi Qlunk'); // unknown → best-effort + flagged
-// { given: 'Zorbi', family: 'Qlunk', orderVerdict: 'ambiguous',
-//   candidates: [...], nameSource: 'derived' }
+split('Zorbi Qlunk'); // plain capitalised Latin given + family → given-first by default
+// { given: 'Zorbi', family: 'Qlunk', orderVerdict: 'given_first', nameSource: 'derived' }
 
 compose({ given: 'Guan Eng', family: 'Lim' }, { order: OrderVerdict.FamilyFirst });
 // { fullName: 'Lim Guan Eng', orderVerdict: 'family_first', nameSource: 'derived' }
@@ -68,15 +67,19 @@ npm run typecheck  # tsc --noEmit (type check incl. tests)
 
 ## Benchmark result
 
-Scored against the frozen 57-case multicultural corpus (`test/fixtures/names.json`), no
-locale hints, comparing `given` AND `family` (NFC + lowercase) with the same scorer as the
-upstream benchmark. Results are reported in three disjoint buckets:
+Scored against the 100-case multicultural corpus (`test/fixtures/names.json`), no locale
+hints, comparing `given` AND `family` (NFC + lowercase) with the same scorer as the upstream
+benchmark. The corpus is labelled `p80` (the common, resolvable majority) and `edge`. Results
+are reported in three disjoint buckets:
 
-- **44/57 resolved-correct (77%)** — above the best unaided baseline (Python `nameparser`,
-  24/57 = 42%).
-- **0 resolved-wrong** — no name is silently mis-split as a resolved answer.
-- **13 flagged ambiguous** — surfaced for review, never counted as correct. These are cases
-  that need cultural knowledge no space-separated string carries (e.g. Javanese no-surname
-  `Joko Widodo`, South-Indian initials `A. R. Rahman`, the Portuguese composite given
-  `Maria do Carmo Fernandes`, a surname that doubles as a Western name with an unknown
-  partner token).
+- **p80: 43/43 resolved-correct (100%)**, 0 p80 resolved-wrong, 0 p80 ambiguous.
+- **overall: 83/100 resolved-correct**, 13 flagged ambiguous.
+- **4 resolved-wrong**, all `edge` — the documented irreducible mononym/no-surname cases
+  (`Joko Widodo`, `Susilo Bambang Yudhoyono`, `Muttiah Muralitharan`, `Abiy Ahmed Ali`). These
+  are orthographically identical (standard capitalisation, same token shape) to required p80
+  given+family names (`Narendra Modi`, `Kumar Sangakkara`), so no capitalisation/token-shape
+  heuristic can separate them without a culture-specific given-name database. They are tracked
+  as `IRREDUCIBLE_EDGE` in the corpus test.
+- **13 flagged ambiguous** — surfaced for review, never counted as correct. Cases that need
+  cultural knowledge no space-separated string carries (e.g. South-Indian initials
+  `A. R. Rahman`, a surname that doubles as a Western name with an unknown partner token).

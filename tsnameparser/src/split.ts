@@ -7,10 +7,11 @@ import { NameSource, OrderVerdict } from './enums.js';
 import { NameParseError, type SplitOptions, type SplitResult } from './types.js';
 import type { Partition } from './rules/types.js';
 import { matchPatronymic } from './rules/patronymic.js';
-import { matchSurnameParticle, matchTwoSurname } from './rules/iberian.js';
+import { matchSurnameParticle, matchTwoSurname, matchIberianConjunction } from './rules/iberian.js';
 import {
   matchWesternisedCjk,
   matchCjkFamilyFirst,
+  matchRomanizedCjkGiven,
   matchVietnamese,
   matchNativeScript,
 } from './rules/cjk.js';
@@ -211,8 +212,10 @@ function partition(core: Token[], locale: string | undefined): Partition {
     matchWesternisedCjk(core),
     matchVietnamese(core),
     matchCjkFamilyFirst(core),
+    matchRomanizedCjkGiven(core),
     matchSurnameParticle(core),
     matchTwoSurname(core),
+    matchIberianConjunction(core),
   ];
   for (const r of rules) {
     if (r) return r;

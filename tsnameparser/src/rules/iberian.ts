@@ -45,15 +45,56 @@ export function matchSurnameParticle(tokens: Token[]): Partition | null {
   // A leading particle (i===0) leaves `given` null; a confident given_first/family_first
   // verdict with a null given is self-contradictory, so such a bind is always ambiguous.
   const givenNull = i === 0;
+  // Pre-particle tokens are the given. A long run (3+) is a given + middle name(s) — first
+  // token is the given, the rest the middle ("Luiz Inácio Lula da Silva"); a short run (1–2)
+  // stays wholly in `given` ("Cristiano Ronaldo dos Santos Aveiro").
+  const headTokens = tokens.slice(0, i);
+  let given: string | null = null;
+  let middle: string | undefined;
+  if (!givenNull) {
+    if (headTokens.length >= 3) {
+      given = headTokens[0]!.raw;
+      middle = joinRaw(headTokens.slice(1));
+    } else {
+      given = joinRaw(headTokens);
+    }
+  }
   return {
-    given: givenNull ? null : joinRaw(tokens.slice(0, i)),
+    given,
     family: joinRaw(tail),
+    ...(middle ? { middle } : {}),
     orderVerdict: ambiguousCompound || givenNull ? OrderVerdict.Ambiguous : OrderVerdict.GivenFirst,
     reason: ambiguousCompound
       ? `surname particle "${tokens[i]!.raw}" binds forward, but "${last.raw}" is also a standalone surname — split not resolved`
       : givenNull
         ? `surname particle "${tokens[0]!.raw}" binds a givenless surname — order not resolved`
         : `surname particle "${tokens[i]!.raw}" binds to the family name`,
+  };
+}
+
+/**
+ * Iberian conjunction surname: a lowercase "y"/"e"/"i" (Spanish/Catalan) joining two surnames,
+ * e.g. "José Ortega y Gasset" → given "José", family "Ortega y Gasset". The token just before
+ * the conjunction starts the compound family; everything before that is the given.
+ *
+ * The conjunction must sit at index ≥ 2 (and not be the final token): index ≥ 2 leaves room for
+ * at least one given token (index 0) plus the first surname token (index ci-1), so a given-less
+ * "Ortega y Gasset" is skipped rather than producing an empty given.
+ */
+export function matchIberianConjunction(tokens: Token[]): Partition | null {
+  const ci = tokens.findIndex(
+    (t, k) =>
+      k >= 2 &&
+      k < tokens.length - 1 &&
+      (t.key === 'y' || t.key === 'e' || t.key === 'i') &&
+      t.raw === t.key // a lowercase conjunction, not an uppercase regnal "I"/"Y"
+  );
+  if (ci < 0) return null;
+  return {
+    given: joinRaw(tokens.slice(0, ci - 1)),
+    family: joinRaw(tokens.slice(ci - 1)),
+    orderVerdict: OrderVerdict.GivenFirst,
+    reason: `Iberian conjunction "${tokens[ci]!.raw}" joins a compound surname`,
   };
 }
 

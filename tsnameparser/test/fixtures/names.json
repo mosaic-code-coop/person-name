@@ -1,78 +1,146 @@
 {
-  "about": "Benchmark corpus for fullName -> {given, family} splitting. `expected` encodes the CULTURALLY-CORRECT split per each name's own convention, which is exactly where western last=family parsers fail. family: null means the culture/record has no inherited family name (mononyms, patronymic cultures, no-surname cultures); a parser that emits a family token for these is wrong. Multi-token family (e.g. Spanish two-surname) must match in full. Native-script entries test tokenisation beyond Latin.",
+  "about": "100-case name-split benchmark. `expected` = culturally-correct {given, family (null for mononym/patronymic/no-surname), middle?}. `label`: p80 = common 80th+ percentile real-world shape that MUST resolve correctly (target: 100% resolved-correct); edge = rare/genuinely-ambiguous, may legitimately return orderVerdict=ambiguous. Scored on given AND family, NFC+lowercase, null family => empty.",
   "cases": [
-    { "id": "west-1", "category": "western-baseline", "script": "latin", "input": "John Smith", "expected": { "given": "John", "family": "Smith" }, "note": "Baseline. last=family works." },
-    { "id": "west-2", "category": "western-baseline", "script": "latin", "input": "Mary Jane Watson", "expected": { "given": "Mary", "middle": "Jane", "family": "Watson" }, "note": "Middle name." },
+    { "id": "west-1", "category": "western-baseline", "script": "latin", "label": "p80", "input": "John Smith", "expected": { "given": "John", "family": "Smith" } },
+    { "id": "west-2", "category": "western-baseline", "script": "latin", "label": "p80", "input": "Mary Jane Watson", "expected": { "given": "Mary", "middle": "Jane", "family": "Watson" } },
 
-    { "id": "pt-1", "category": "portuguese", "script": "latin", "input": "José da Silva", "expected": { "given": "José", "family": "da Silva" }, "note": "Particle 'da' belongs to the surname." },
-    { "id": "pt-2", "category": "portuguese", "script": "latin", "input": "Cristiano Ronaldo dos Santos Aveiro", "expected": { "given": "Cristiano Ronaldo", "family": "dos Santos Aveiro" }, "note": "Composite given + two-part surname with particle." },
-    { "id": "pt-3", "category": "portuguese", "script": "latin", "input": "Maria do Carmo Fernandes", "expected": { "given": "Maria do Carmo", "family": "Fernandes" }, "note": "'do Carmo' is part of the composite given name, not the surname." },
+    { "id": "pt-1", "category": "portuguese", "script": "latin", "label": "p80", "input": "José da Silva", "expected": { "given": "José", "family": "da Silva" } },
+    { "id": "pt-2", "category": "portuguese", "script": "latin", "label": "edge", "input": "Cristiano Ronaldo dos Santos Aveiro", "expected": { "given": "Cristiano Ronaldo", "family": "dos Santos Aveiro" } },
+    { "id": "pt-3", "category": "portuguese", "script": "latin", "label": "edge", "input": "Maria do Carmo Fernandes", "expected": { "given": "Maria do Carmo", "family": "Fernandes" } },
 
-    { "id": "es-1", "category": "spanish", "script": "latin", "input": "Gabriel García Márquez", "expected": { "given": "Gabriel", "family": "García Márquez" }, "note": "Two surnames: paternal + maternal. last=family drops the paternal surname." },
-    { "id": "es-2", "category": "spanish", "script": "latin", "input": "Ana María Rodríguez López", "expected": { "given": "Ana María", "family": "Rodríguez López" }, "note": "Composite given + two surnames." },
-    { "id": "es-3", "category": "spanish", "script": "latin", "input": "José Luis Rodríguez Zapatero", "expected": { "given": "José Luis", "family": "Rodríguez Zapatero" }, "note": "Two given + two family." },
-    { "id": "es-4", "category": "spanish", "script": "latin", "input": "Miguel de Cervantes Saavedra", "expected": { "given": "Miguel", "family": "de Cervantes Saavedra" }, "note": "Particle 'de' + two surnames." },
+    { "id": "es-1", "category": "spanish", "script": "latin", "label": "p80", "input": "Gabriel García Márquez", "expected": { "given": "Gabriel", "family": "García Márquez" } },
+    { "id": "es-2", "category": "spanish", "script": "latin", "label": "p80", "input": "Ana María Rodríguez López", "expected": { "given": "Ana María", "family": "Rodríguez López" } },
+    { "id": "es-3", "category": "spanish", "script": "latin", "label": "edge", "input": "José Luis Rodríguez Zapatero", "expected": { "given": "José Luis", "family": "Rodríguez Zapatero" } },
+    { "id": "es-4", "category": "spanish", "script": "latin", "label": "edge", "input": "Miguel de Cervantes Saavedra", "expected": { "given": "Miguel", "family": "de Cervantes Saavedra" } },
 
-    { "id": "id-1", "category": "indonesian", "script": "latin", "input": "Sukarno", "expected": { "given": "Sukarno", "family": null }, "note": "Javanese mononym. No family name." },
-    { "id": "id-2", "category": "indonesian", "script": "latin", "input": "Susilo Bambang Yudhoyono", "expected": { "given": "Susilo Bambang Yudhoyono", "family": null }, "note": "Multiple given names, no inherited surname (Javanese)." },
-    { "id": "id-3", "category": "indonesian", "script": "latin", "input": "Joko Widodo", "expected": { "given": "Joko Widodo", "family": null }, "note": "Two given names, no family name." },
+    { "id": "id-1", "category": "indonesian", "script": "latin", "label": "edge", "input": "Sukarno", "expected": { "given": "Sukarno", "family": null } },
+    { "id": "id-2", "category": "indonesian", "script": "latin", "label": "edge", "input": "Susilo Bambang Yudhoyono", "expected": { "given": "Susilo Bambang Yudhoyono", "family": null } },
+    { "id": "id-3", "category": "indonesian", "script": "latin", "label": "edge", "input": "Joko Widodo", "expected": { "given": "Joko Widodo", "family": null } },
 
-    { "id": "my-1", "category": "malaysian", "script": "latin", "input": "Najib bin Abdul Razak", "expected": { "given": "Najib", "family": null }, "note": "Malay patronymic: 'bin Abdul Razak' = son of Abdul Razak, not a surname." },
-    { "id": "my-2", "category": "malaysian", "script": "latin", "input": "Nurul Izzah binti Anwar", "expected": { "given": "Nurul Izzah", "family": null }, "note": "Patronymic 'binti' (daughter of)." },
-    { "id": "my-3", "category": "malaysian", "script": "latin", "input": "Lim Guan Eng", "expected": { "given": "Guan Eng", "family": "Lim" }, "note": "Chinese-Malaysian: family name FIRST." },
-    { "id": "my-4", "category": "malaysian", "script": "latin", "input": "Samy a/l Vellu", "expected": { "given": "Samy", "family": null }, "note": "Indian-Malaysian patronymic 'a/l' (anak lelaki = son of)." },
+    { "id": "my-1", "category": "malaysian", "script": "latin", "label": "edge", "input": "Najib bin Abdul Razak", "expected": { "given": "Najib", "family": null } },
+    { "id": "my-2", "category": "malaysian", "script": "latin", "label": "edge", "input": "Nurul Izzah binti Anwar", "expected": { "given": "Nurul Izzah", "family": null } },
+    { "id": "my-3", "category": "malaysian", "script": "latin", "label": "p80", "input": "Lim Guan Eng", "expected": { "given": "Guan Eng", "family": "Lim" } },
+    { "id": "my-4", "category": "malaysian", "script": "latin", "label": "edge", "input": "Samy a/l Vellu", "expected": { "given": "Samy", "family": null } },
 
-    { "id": "zh-lat-1", "category": "chinese-latin", "script": "latin", "input": "Xi Jinping", "expected": { "given": "Jinping", "family": "Xi" }, "note": "Pinyin, family name FIRST. last=family inverts it." },
-    { "id": "zh-lat-2", "category": "chinese-latin", "script": "latin", "input": "Mao Zedong", "expected": { "given": "Zedong", "family": "Mao" }, "note": "Family first." },
-    { "id": "zh-lat-3", "category": "chinese-latin", "script": "latin", "input": "Yao Ming", "expected": { "given": "Ming", "family": "Yao" }, "note": "Family first." },
-    { "id": "zh-lat-4", "category": "chinese-latin", "script": "latin", "input": "Jackie Chan", "expected": { "given": "Jackie", "family": "Chan" }, "note": "Westernised given-first order; last=family happens to work. Contrast case." },
+    { "id": "zh-lat-1", "category": "chinese-latin", "script": "latin", "label": "p80", "input": "Xi Jinping", "expected": { "given": "Jinping", "family": "Xi" } },
+    { "id": "zh-lat-2", "category": "chinese-latin", "script": "latin", "label": "p80", "input": "Mao Zedong", "expected": { "given": "Zedong", "family": "Mao" } },
+    { "id": "zh-lat-3", "category": "chinese-latin", "script": "latin", "label": "p80", "input": "Yao Ming", "expected": { "given": "Ming", "family": "Yao" } },
+    { "id": "zh-lat-4", "category": "chinese-latin", "script": "latin", "label": "p80", "input": "Jackie Chan", "expected": { "given": "Jackie", "family": "Chan" } },
 
-    { "id": "sg-1", "category": "singaporean-chinese", "script": "latin", "input": "Lawrence Wong Shyun Tsai", "expected": { "given": "Lawrence", "middle": "Shyun Tsai", "family": "Wong" }, "note": "Singaporean form: adopted Western given + Chinese surname (2nd token) + Chinese given names. Family is 'Wong', NOT the last token 'Tsai'. Given is the Western name, not the Chinese given." },
-    { "id": "sg-2", "category": "singaporean-chinese", "script": "latin", "input": "Tony Tan Keng Yam", "expected": { "given": "Tony", "middle": "Keng Yam", "family": "Tan" }, "note": "Western given + surname 'Tan' + Chinese given 'Keng Yam'. last=family wrongly picks 'Yam'." },
-    { "id": "sg-3", "category": "singaporean-chinese", "script": "latin", "input": "Harry Lee Kuan Yew", "expected": { "given": "Harry", "middle": "Kuan Yew", "family": "Lee" }, "note": "Adopted 'Harry' + surname 'Lee' + Chinese given 'Kuan Yew'." },
-    { "id": "sg-4", "category": "singaporean-chinese", "script": "latin", "input": "David Lim Wei Ming", "expected": { "given": "David", "middle": "Wei Ming", "family": "Lim" }, "note": "Western given + surname 'Lim' + Chinese given 'Wei Ming'." },
+    { "id": "sg-1", "category": "singaporean-chinese", "script": "latin", "label": "edge", "input": "Lawrence Wong Shyun Tsai", "expected": { "given": "Lawrence", "middle": "Shyun Tsai", "family": "Wong" } },
+    { "id": "sg-2", "category": "singaporean-chinese", "script": "latin", "label": "edge", "input": "Tony Tan Keng Yam", "expected": { "given": "Tony", "middle": "Keng Yam", "family": "Tan" } },
+    { "id": "sg-3", "category": "singaporean-chinese", "script": "latin", "label": "edge", "input": "Harry Lee Kuan Yew", "expected": { "given": "Harry", "middle": "Kuan Yew", "family": "Lee" } },
+    { "id": "sg-4", "category": "singaporean-chinese", "script": "latin", "label": "edge", "input": "David Lim Wei Ming", "expected": { "given": "David", "middle": "Wei Ming", "family": "Lim" } },
 
-    { "id": "zh-han-1", "category": "chinese-han", "script": "native", "input": "习近平", "expected": { "given": "近平", "family": "习" }, "note": "Han characters, family char first. No whitespace to tokenise on." },
-    { "id": "zh-han-2", "category": "chinese-han", "script": "native", "input": "毛泽东", "expected": { "given": "泽东", "family": "毛" }, "note": "Family char first." },
-    { "id": "zh-han-3", "category": "chinese-han", "script": "native", "input": "姚明", "expected": { "given": "明", "family": "姚" }, "note": "Two-char name." },
+    { "id": "zh-han-1", "category": "chinese-han", "script": "native", "label": "edge", "input": "习近平", "expected": { "given": "近平", "family": "习" } },
+    { "id": "zh-han-2", "category": "chinese-han", "script": "native", "label": "edge", "input": "毛泽东", "expected": { "given": "泽东", "family": "毛" } },
+    { "id": "zh-han-3", "category": "chinese-han", "script": "native", "label": "edge", "input": "姚明", "expected": { "given": "明", "family": "姚" } },
 
-    { "id": "ja-lat-1", "category": "japanese-latin", "script": "latin", "input": "Yamada Tarō", "expected": { "given": "Tarō", "family": "Yamada" }, "note": "Native order: family first." },
-    { "id": "ja-lat-2", "category": "japanese-latin", "script": "latin", "input": "Haruki Murakami", "expected": { "given": "Haruki", "family": "Murakami" }, "note": "Westernised given-first; last=family works. Contrast case." },
+    { "id": "ja-lat-1", "category": "japanese-latin", "script": "latin", "label": "edge", "input": "Yamada Tarō", "expected": { "given": "Tarō", "family": "Yamada" } },
+    { "id": "ja-lat-2", "category": "japanese-latin", "script": "latin", "label": "p80", "input": "Haruki Murakami", "expected": { "given": "Haruki", "family": "Murakami" } },
 
-    { "id": "ja-han-1", "category": "japanese-han", "script": "native", "input": "山田太郎", "expected": { "given": "太郎", "family": "山田" }, "note": "Kanji, family first, no separator." },
-    { "id": "ja-han-2", "category": "japanese-han", "script": "native", "input": "村上春樹", "expected": { "given": "春樹", "family": "村上" }, "note": "Family first." },
+    { "id": "ja-han-1", "category": "japanese-han", "script": "native", "label": "edge", "input": "山田太郎", "expected": { "given": "太郎", "family": "山田" } },
+    { "id": "ja-han-2", "category": "japanese-han", "script": "native", "label": "edge", "input": "村上春樹", "expected": { "given": "春樹", "family": "村上" } },
 
-    { "id": "ar-lat-1", "category": "arabic-latin", "script": "latin", "input": "Fatima Al-Sayed", "expected": { "given": "Fatima", "family": "Al-Sayed" }, "note": "Nisba 'Al-Sayed' used as family; last=family works here." },
-    { "id": "ar-lat-2", "category": "arabic-latin", "script": "latin", "input": "Ahmad ibn Hanbal", "expected": { "given": "Ahmad", "family": null }, "note": "Classical nasab 'ibn Hanbal' = son of Hanbal, a patronymic, not a surname." },
-    { "id": "ar-lat-3", "category": "arabic-latin", "script": "latin", "input": "Muhammad al-Farisi", "expected": { "given": "Muhammad", "family": "al-Farisi" }, "note": "Nisba as family; particle 'al-'." },
+    { "id": "ar-lat-1", "category": "arabic-latin", "script": "latin", "label": "p80", "input": "Fatima Al-Sayed", "expected": { "given": "Fatima", "family": "Al-Sayed" } },
+    { "id": "ar-lat-2", "category": "arabic-latin", "script": "latin", "label": "edge", "input": "Ahmad ibn Hanbal", "expected": { "given": "Ahmad", "family": null } },
+    { "id": "ar-lat-3", "category": "arabic-latin", "script": "latin", "label": "p80", "input": "Muhammad al-Farisi", "expected": { "given": "Muhammad", "family": "al-Farisi" } },
 
-    { "id": "ar-nat-1", "category": "arabic-native", "script": "native", "input": "محمد الفارسي", "expected": { "given": "محمد", "family": "الفارسي" }, "note": "RTL. Given + nisba." },
-    { "id": "ar-nat-2", "category": "arabic-native", "script": "native", "input": "أحمد بن علي", "expected": { "given": "أحمد", "family": null }, "note": "RTL. Patronymic 'بن علي' (bin Ali), not a surname." },
-    { "id": "ar-nat-3", "category": "arabic-native", "script": "native", "input": "فاطمة الزهراء", "expected": { "given": "فاطمة الزهراء", "family": null }, "note": "RTL. Compound given name, no surname." },
+    { "id": "ar-nat-1", "category": "arabic-native", "script": "native", "label": "edge", "input": "محمد الفارسي", "expected": { "given": "محمد", "family": "الفارسي" } },
+    { "id": "ar-nat-2", "category": "arabic-native", "script": "native", "label": "edge", "input": "أحمد بن علي", "expected": { "given": "أحمد", "family": null } },
+    { "id": "ar-nat-3", "category": "arabic-native", "script": "native", "label": "edge", "input": "فاطمة الزهراء", "expected": { "given": "فاطمة الزهراء", "family": null } },
 
-    { "id": "vi-1", "category": "vietnamese", "script": "latin", "input": "Nguyễn Văn An", "expected": { "given": "An", "middle": "Văn", "family": "Nguyễn" }, "note": "Order: family, middle, given. Person is addressed by the GIVEN name 'An' (last token). last=family picks 'An' as family — exactly wrong." },
-    { "id": "vi-2", "category": "vietnamese", "script": "latin", "input": "Lê Thị Hoa", "expected": { "given": "Hoa", "middle": "Thị", "family": "Lê" }, "note": "Family first; 'Thị' is a common female middle marker." },
-    { "id": "vi-3", "category": "vietnamese", "script": "latin", "input": "Hồ Chí Minh", "expected": { "given": "Chí Minh", "family": "Hồ" }, "note": "Family first." },
+    { "id": "vi-1", "category": "vietnamese", "script": "latin", "label": "p80", "input": "Nguyễn Văn An", "expected": { "given": "An", "middle": "Văn", "family": "Nguyễn" } },
+    { "id": "vi-2", "category": "vietnamese", "script": "latin", "label": "p80", "input": "Lê Thị Hoa", "expected": { "given": "Hoa", "middle": "Thị", "family": "Lê" } },
+    { "id": "vi-3", "category": "vietnamese", "script": "latin", "label": "p80", "input": "Hồ Chí Minh", "expected": { "given": "Chí Minh", "family": "Hồ" } },
 
-    { "id": "lk-1", "category": "srilankan", "script": "latin", "input": "W. A. Silva", "expected": { "given": "W. A.", "family": "Silva" }, "note": "Sinhalese: initials expand to given names, surname last. Parser must keep the initials as given." },
-    { "id": "lk-2", "category": "srilankan", "script": "latin", "input": "Kumar Sangakkara", "expected": { "given": "Kumar", "family": "Sangakkara" }, "note": "last=family works. Contrast case." },
-    { "id": "lk-3", "category": "srilankan", "script": "latin", "input": "Muttiah Muralitharan", "expected": { "given": "Muralitharan", "family": null }, "note": "Tamil: 'Muttiah' is the father's name (patronymic prefix); 'Muralitharan' is the given name. No family surname." },
+    { "id": "lk-1", "category": "srilankan", "script": "latin", "label": "edge", "input": "W. A. Silva", "expected": { "given": "W. A.", "family": "Silva" } },
+    { "id": "lk-2", "category": "srilankan", "script": "latin", "label": "p80", "input": "Kumar Sangakkara", "expected": { "given": "Kumar", "family": "Sangakkara" } },
+    { "id": "lk-3", "category": "srilankan", "script": "latin", "label": "edge", "input": "Muttiah Muralitharan", "expected": { "given": "Muralitharan", "family": null } },
 
-    { "id": "in-1", "category": "indian", "script": "latin", "input": "Narendra Modi", "expected": { "given": "Narendra", "family": "Modi" }, "note": "North Indian given + surname; last=family works." },
-    { "id": "in-2", "category": "indian", "script": "latin", "input": "A. R. Rahman", "expected": { "given": "Rahman", "family": null }, "note": "South Indian: 'A. R.' are father/initial prefixes; known by given name 'Rahman'. No family surname." },
-    { "id": "in-3", "category": "indian", "script": "latin", "input": "Lata Mangeshkar", "expected": { "given": "Lata", "family": "Mangeshkar" }, "note": "Given + surname; works." },
-    { "id": "in-4", "category": "indian", "script": "latin", "input": "Rajinikanth", "expected": { "given": "Rajinikanth", "family": null }, "note": "South Indian mononym (no surname)." },
+    { "id": "in-1", "category": "indian", "script": "latin", "label": "p80", "input": "Narendra Modi", "expected": { "given": "Narendra", "family": "Modi" } },
+    { "id": "in-2", "category": "indian", "script": "latin", "label": "edge", "input": "A. R. Rahman", "expected": { "given": "Rahman", "family": null } },
+    { "id": "in-3", "category": "indian", "script": "latin", "label": "p80", "input": "Lata Mangeshkar", "expected": { "given": "Lata", "family": "Mangeshkar" } },
+    { "id": "in-4", "category": "indian", "script": "latin", "label": "edge", "input": "Rajinikanth", "expected": { "given": "Rajinikanth", "family": null } },
 
-    { "id": "mono-1", "category": "mononym", "script": "latin", "input": "Prince", "expected": { "given": "Prince", "family": null }, "note": "Single name." },
-    { "id": "mono-2", "category": "mononym", "script": "latin", "input": "Madonna", "expected": { "given": "Madonna", "family": null }, "note": "Single name." },
-    { "id": "mono-3", "category": "mononym", "script": "latin", "input": "Pelé", "expected": { "given": "Pelé", "family": null }, "note": "Single name with diacritic." },
-    { "id": "mono-4", "category": "mononym", "script": "latin", "input": "Teresa", "expected": { "given": "Teresa", "family": null }, "note": "Single name." },
+    { "id": "mono-1", "category": "mononym", "script": "latin", "label": "edge", "input": "Prince", "expected": { "given": "Prince", "family": null } },
+    { "id": "mono-2", "category": "mononym", "script": "latin", "label": "edge", "input": "Madonna", "expected": { "given": "Madonna", "family": null } },
+    { "id": "mono-3", "category": "mononym", "script": "latin", "label": "edge", "input": "Pelé", "expected": { "given": "Pelé", "family": null } },
+    { "id": "mono-4", "category": "mononym", "script": "latin", "label": "edge", "input": "Teresa", "expected": { "given": "Teresa", "family": null } },
 
-    { "id": "hon-1", "category": "honorific-suffix", "script": "latin", "input": "Dr. Martin Luther King Jr.", "expected": { "honorific": "Dr.", "given": "Martin", "middle": "Luther", "family": "King", "suffix": "Jr." }, "note": "Honorific + middle + suffix." },
-    { "id": "hon-2", "category": "honorific-suffix", "script": "latin", "input": "Prof. Sir David Attenborough", "expected": { "honorific": "Prof. Sir", "given": "David", "family": "Attenborough" }, "note": "Stacked honorifics." },
-    { "id": "hon-3", "category": "honorific-suffix", "script": "latin", "input": "Rev. Dr. John Smith III", "expected": { "honorific": "Rev. Dr.", "given": "John", "family": "Smith", "suffix": "III" }, "note": "Stacked honorifics + Roman-numeral suffix." },
-    { "id": "hon-4", "category": "honorific-suffix", "script": "latin", "input": "Ms. Angela Merkel", "expected": { "honorific": "Ms.", "given": "Angela", "family": "Merkel" }, "note": "Simple honorific." },
-    { "id": "hon-5", "category": "honorific-suffix", "script": "latin", "input": "Lt. Col. James P. Anderson Jr.", "expected": { "honorific": "Lt. Col.", "given": "James", "middle": "P.", "family": "Anderson", "suffix": "Jr." }, "note": "Rank honorific + middle initial + suffix." },
-    { "id": "hon-6", "category": "honorific-suffix", "script": "latin", "input": "Mr. John Fitzgerald Kennedy", "expected": { "honorific": "Mr.", "given": "John", "middle": "Fitzgerald", "family": "Kennedy" }, "note": "Honorific + middle." }
+    { "id": "hon-1", "category": "honorific-suffix", "script": "latin", "label": "p80", "input": "Dr. Martin Luther King Jr.", "expected": { "given": "Martin", "middle": "Luther", "family": "King" } },
+    { "id": "hon-2", "category": "honorific-suffix", "script": "latin", "label": "edge", "input": "Prof. Sir David Attenborough", "expected": { "given": "David", "family": "Attenborough" } },
+    { "id": "hon-3", "category": "honorific-suffix", "script": "latin", "label": "edge", "input": "Rev. Dr. John Smith III", "expected": { "given": "John", "family": "Smith" } },
+    { "id": "hon-4", "category": "honorific-suffix", "script": "latin", "label": "p80", "input": "Ms. Angela Merkel", "expected": { "given": "Angela", "family": "Merkel" } },
+    { "id": "hon-5", "category": "honorific-suffix", "script": "latin", "label": "edge", "input": "Lt. Col. James P. Anderson Jr.", "expected": { "given": "James", "middle": "P.", "family": "Anderson" } },
+    { "id": "hon-6", "category": "honorific-suffix", "script": "latin", "label": "p80", "input": "Mr. John Fitzgerald Kennedy", "expected": { "given": "John", "middle": "Fitzgerald", "family": "Kennedy" } },
+
+    { "id": "hyp-1", "category": "hyphenated-surname", "script": "latin", "label": "p80", "input": "Catherine Zeta-Jones", "expected": { "given": "Catherine", "family": "Zeta-Jones" }, "note": "Hyphenated surname stays one family token." },
+    { "id": "hyp-2", "category": "hyphenated-surname", "script": "latin", "label": "p80", "input": "Sarah Connor-Williams", "expected": { "given": "Sarah", "family": "Connor-Williams" }, "note": "Double-barrelled married surname intact." },
+    { "id": "hyp-3", "category": "hyphenated-given", "script": "latin", "label": "p80", "input": "Jean-Pierre Rampal", "expected": { "given": "Jean-Pierre", "family": "Rampal" }, "note": "Hyphenated given stays one given token." },
+    { "id": "hyp-4", "category": "hyphenated-given", "script": "latin", "label": "p80", "input": "Anne-Marie Dubois", "expected": { "given": "Anne-Marie", "family": "Dubois" }, "note": "Hyphenated given." },
+
+    { "id": "apos-1", "category": "apostrophe", "script": "latin", "label": "p80", "input": "Conan O'Brien", "expected": { "given": "Conan", "family": "O'Brien" }, "note": "Irish apostrophe surname." },
+    { "id": "apos-2", "category": "apostrophe", "script": "latin", "label": "p80", "input": "Michael D'Angelo", "expected": { "given": "Michael", "family": "D'Angelo" }, "note": "Apostrophe surname." },
+
+    { "id": "mac-1", "category": "mc-mac", "script": "latin", "label": "p80", "input": "Fiona MacLeod", "expected": { "given": "Fiona", "family": "MacLeod" }, "note": "Scottish Mac prefix surname." },
+    { "id": "mac-2", "category": "mc-mac", "script": "latin", "label": "p80", "input": "Liam McDonald", "expected": { "given": "Liam", "family": "McDonald" }, "note": "Mc prefix surname." },
+
+    { "id": "it-1", "category": "italian", "script": "latin", "label": "p80", "input": "Leonardo DiCaprio", "expected": { "given": "Leonardo", "family": "DiCaprio" }, "note": "Italian camel-case surname intact." },
+
+    { "id": "part-1", "category": "french-particle", "script": "latin", "label": "p80", "input": "Charles de Gaulle", "expected": { "given": "Charles", "family": "de Gaulle" }, "note": "Lowercase nobiliary particle binds to family." },
+    { "id": "part-2", "category": "dutch-particle", "script": "latin", "label": "p80", "input": "Rembrandt van Rijn", "expected": { "given": "Rembrandt", "family": "van Rijn" }, "note": "Dutch van particle binds." },
+    { "id": "part-3", "category": "german-multiparticle", "script": "latin", "label": "edge", "input": "Ursula von der Leyen", "expected": { "given": "Ursula", "family": "von der Leyen" }, "note": "Multi-token von der particle chain." },
+    { "id": "part-4", "category": "bare-surname", "script": "latin", "label": "edge", "input": "van der Berg", "expected": { "given": null, "family": "van der Berg" }, "note": "Pure surname fragment: given null, must be flagged ambiguous (never resolved)." },
+
+    { "id": "slav-1", "category": "slavic-latin", "script": "latin", "label": "p80", "input": "Maria Sharapova", "expected": { "given": "Maria", "family": "Sharapova" }, "note": "Russian surname in Latin, given-first." },
+    { "id": "slav-2", "category": "slavic-latin", "script": "latin", "label": "p80", "input": "Dmitri Volkov", "expected": { "given": "Dmitri", "family": "Volkov" }, "note": "Slavic given + family in Latin." },
+    { "id": "slav-3", "category": "slavic-cyrillic", "script": "cyrillic", "label": "edge", "input": "Лев Толстой", "expected": { "given": "Лев", "family": "Толстой" }, "note": "Cyrillic script, given-first." },
+
+    { "id": "grk-1", "category": "greek-latin", "script": "latin", "label": "p80", "input": "Giannis Antetokounmpo", "expected": { "given": "Giannis", "family": "Antetokounmpo" }, "note": "Greek given + family in Latin." },
+    { "id": "grk-2", "category": "greek-native", "script": "greek", "label": "edge", "input": "Νίκος Καζαντζάκης", "expected": { "given": "Νίκος", "family": "Καζαντζάκης" }, "note": "Greek script, given-first." },
+
+    { "id": "nord-1", "category": "nordic", "script": "latin", "label": "p80", "input": "Erik Johansson", "expected": { "given": "Erik", "family": "Johansson" }, "note": "Swedish inherited -sson surname." },
+
+    { "id": "arl-1", "category": "arabic-latin", "script": "latin", "label": "p80", "input": "Mohamed Salah", "expected": { "given": "Mohamed", "family": "Salah" }, "note": "Arabic given + family in Latin, no patronymic marker." },
+    { "id": "arl-2", "category": "arabic-patronymic", "script": "latin", "label": "edge", "input": "Salma bint Abdullah", "expected": { "given": "Salma", "family": null }, "note": "bint patronymic marker: no inherited family name." },
+
+    { "id": "ind-1", "category": "indian", "script": "latin", "label": "p80", "input": "Priyanka Chopra", "expected": { "given": "Priyanka", "family": "Chopra" }, "note": "Common North-Indian given + surname." },
+
+    { "id": "jp-1", "category": "japanese-latin", "script": "latin", "label": "p80", "input": "Kenji Watanabe", "expected": { "given": "Kenji", "family": "Watanabe" }, "note": "Japanese given-first Latin." },
+    { "id": "jp-2", "category": "japanese-kanji-spaced", "script": "han", "label": "edge", "input": "渡辺 謙", "expected": { "given": "謙", "family": "渡辺" }, "note": "Space-separated kanji, family-first (Ken Watanabe)." },
+
+    { "id": "cn-1", "category": "chinese-latin", "script": "latin", "label": "p80", "input": "Wang Wei", "expected": { "given": "Wei", "family": "Wang" }, "note": "Pinyin family-first two-token name." },
+    { "id": "cn-2", "category": "chinese-latin-collision", "script": "latin", "label": "edge", "input": "Sun Yat-sen", "expected": { "given": "Yat-sen", "family": "Sun" }, "note": "Family-first but Sun collides with a Western word → may be ambiguous." },
+
+    { "id": "kr-1", "category": "korean-latin", "script": "latin", "label": "p80", "input": "Bong Joon-ho", "expected": { "given": "Joon-ho", "family": "Bong" }, "note": "Korean romanized family-first, hyphenated given." },
+    { "id": "kr-2", "category": "korean-hangul", "script": "hangul", "label": "edge", "input": "박지성", "expected": { "given": "지성", "family": "박" }, "note": "Space-less Hangul family-first segmentation." },
+
+    { "id": "com-1", "category": "comma-form", "script": "latin", "label": "p80", "input": "Nguyen, An", "expected": { "given": "An", "family": "Nguyen" }, "note": "Family, Given comma form (CRM export shape)." },
+    { "id": "com-2", "category": "comma-form", "script": "latin", "label": "edge", "input": "van der Berg, Jan", "expected": { "given": "Jan", "family": "van der Berg" }, "note": "Comma form with a multi-word particle family." },
+
+    { "id": "init-1", "category": "initials", "script": "latin", "label": "edge", "input": "J. R. R. Tolkien", "expected": { "given": "J. R. R.", "family": "Tolkien" }, "note": "Run of leading initials groups into the given." },
+
+    { "id": "sgl-1", "category": "single-letter-surname", "script": "latin", "label": "edge", "input": "Malcolm X", "expected": { "given": "Malcolm", "family": "X" }, "note": "Single-letter surname must not be dropped." },
+
+    { "id": "ord-1", "category": "regnal-ordinal", "script": "latin", "label": "edge", "input": "Henry VIII", "expected": { "given": "Henry", "family": null }, "note": "Regnal name: given + ordinal, no family surname." },
+    { "id": "ord-2", "category": "generational-suffix", "script": "latin", "label": "edge", "input": "William Gates III", "expected": { "given": "William", "family": "Gates" }, "note": "Generational suffix III stripped." },
+
+    { "id": "nick-1", "category": "nickname-quoted", "script": "latin", "label": "edge", "input": "Dwayne \"The Rock\" Johnson", "expected": { "given": "Dwayne", "family": "Johnson" }, "note": "Quoted nickname routed to other, not given/family." },
+
+    { "id": "caps-1", "category": "all-caps", "script": "latin", "label": "edge", "input": "JOHN SMITH", "expected": { "given": "John", "family": "Smith" }, "note": "All-caps; split must be case-independent (scored case-folded)." },
+
+    { "id": "spy-1", "category": "spanish-y", "script": "latin", "label": "edge", "input": "José Ortega y Gasset", "expected": { "given": "José", "family": "Ortega y Gasset" }, "note": "Spanish 'y' conjoins paternal + maternal surnames into one family." },
+
+    { "id": "ptlong-1", "category": "portuguese", "script": "latin", "label": "edge", "input": "Luiz Inácio Lula da Silva", "expected": { "given": "Luiz", "middle": "Inácio Lula", "family": "da Silva" }, "note": "Long Brazilian name; da Silva is the family." },
+
+    { "id": "eth-1", "category": "ethiopian-patronymic", "script": "latin", "label": "edge", "input": "Abiy Ahmed Ali", "expected": { "given": "Abiy", "family": null }, "note": "Ethiopian naming: no inherited surname (father + grandfather)." },
+    { "id": "ice-1", "category": "icelandic-patronymic", "script": "latin", "label": "edge", "input": "Björk Guðmundsdóttir", "expected": { "given": "Björk", "family": null }, "note": "Icelandic patronymic (-dóttir), not inherited." },
+
+    { "id": "iro-1", "category": "irish-O", "script": "latin", "label": "edge", "input": "Seán Ó Súilleabháin", "expected": { "given": "Seán", "family": "Ó Súilleabháin" }, "note": "Irish Ó patronymic particle binds to the family." },
+
+    { "id": "rupat-1", "category": "russian-patronymic", "script": "latin", "label": "edge", "input": "Pyotr Ilyich Tchaikovsky", "expected": { "given": "Pyotr", "middle": "Ilyich", "family": "Tchaikovsky" }, "note": "Russian given + patronymic (middle) + inherited surname." },
+
+    { "id": "mix-1", "category": "mixed-script", "script": "mixed", "label": "edge", "input": "John 王", "expected": { "given": "John", "family": "王" }, "note": "Latin given + CJK family token; never chopped, may be ambiguous." }
   ]
 }

@@ -74,12 +74,13 @@ describe('split rules', () => {
     expect(r.family).toBe('García Márquez');
   });
 
-  it('treats an unknown two-token name as a flagged ambiguous best-effort', () => {
+  it('resolves a plain standard-capitalised Latin given + family as given-first by default', () => {
+    // No family-first signal (CJK/VN/particle/native) and standard capitalisation: the common
+    // Western shape, resolved given-first even when neither token is in the lexicon.
     const r = split('Zorbi Qlunk');
-    expect(r.orderVerdict).toBe(OrderVerdict.Ambiguous);
+    expect(r.orderVerdict).toBe(OrderVerdict.GivenFirst);
     expect(r.given).toBe('Zorbi');
     expect(r.family).toBe('Qlunk');
-    expect(r.candidates).toBeTruthy();
   });
 
   it('uses a family-first locale hint when given', () => {

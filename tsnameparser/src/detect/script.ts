@@ -68,6 +68,30 @@ export function segmentHangul(token: string): { family: string; given: string } 
 }
 
 /**
+ * A single word in Latin script with standard name capitalisation: an initial capital then at
+ * least one lowercase letter, allowing internal hyphen/apostrophe/period and an internal
+ * capital. Matches "Smith", "Zeta-Jones", "O'Brien", "DiCaprio", "McDonald"; rejects ALL-CAPS
+ * ("SMITH"), a single letter ("X"), initials ("J."), and non-Latin scripts (Толстой, 王). The
+ * orthographic signal that a token is an ordinary Western name word.
+ */
+export function isTitleCaseLatin(raw: string): boolean {
+  return (
+    /^\p{Lu}[\p{L}'\u2019.\-]*$/u.test(raw) &&
+    /\p{Ll}/u.test(raw) &&
+    /^[\p{Script=Latin}'\u2019.\-]+$/u.test(raw)
+  );
+}
+
+/**
+ * A romanised East-Asian given name written as hyphenated syllables with a LOWERCASE second
+ * syllable: "Joon-ho", "Yat-sen", "Jong-un". Distinguished from a double-barrelled Western
+ * surname ("Connor-Williams", capital after the hyphen), which is NOT a match.
+ */
+export function isRomanizedCjkGiven(raw: string): boolean {
+  return /^\p{Lu}\p{Ll}*-\p{Ll}/u.test(raw);
+}
+
+/**
  * Is the WHOLE native-script string itself a known surname — a single-character surname
  * (han1/hangul1) or a registered compound (han2/hangul2)? Distinct from segmentHan/Hangul,
  * which peel a surname PREFIX off a longer name; this requires the entire string to be the
