@@ -33,6 +33,8 @@ export interface Lexicon {
   han2: ReadonlySet<string>;
   /** Hangul single-syllable surnames, for segmentation. */
   hangul1: ReadonlySet<string>;
+  /** Hangul two-syllable compound surnames (남궁, 선우, …). */
+  hangul2: ReadonlySet<string>;
   surnameParticles: ReadonlySet<string>;
   patronymicMarkers: ReadonlySet<string>;
   honorifics: ReadonlySet<string>;
@@ -69,6 +71,7 @@ export const lexicon: Lexicon = {
   han1: new Set<string>(zh.han1),
   han2: new Set<string>([...zh.han2, ...ja.kanji2]),
   hangul1: new Set<string>(ko.hangul),
+  hangul2: new Set<string>(ko.hangul2),
   surnameParticles: set(particles.surname_particles),
   patronymicMarkers: set(particles.patronymic_markers),
   honorifics: set(honorifics.honorifics),

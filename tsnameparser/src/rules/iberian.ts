@@ -28,6 +28,10 @@ export function matchSurnameParticle(tokens: Token[]): Partition | null {
   if (!tail.some((t) => !lexicon.surnameParticles.has(t.key))) return null;
   if (i === 0) {
     if (!LEADING_BIND_PARTICLES.has(tokens[0]!.key)) return null;
+    // A leading particle with only ONE following token ("Van Morrison", "Del Shannon",
+    // "Du Fu") is far more likely a given + surname than a particle-surname — binding it
+    // would drop the given name. Let the fallback read it given-first with a populated given.
+    if (tokens.length < 3) return null;
     // A leading particle immediately followed by a known surname (e.g. "Do Smith") is more
     // likely a given name + surname than a nobiliary prefix; let the fallback read it.
     const next = tokens[1];

@@ -198,6 +198,55 @@ describe('split rules', () => {
     expect(cruz.family).toBe('de la Cruz');
   });
 
+  it('resolves UNACCENTED Vietnamese family-first (regression), does not read van as a Dutch particle', () => {
+    const r = split('Nguyen Van An');
+    expect(r.family).toBe('Nguyen');
+    expect(r.given).toBe('An');
+    expect(r.middle).toBe('Van');
+    expect(r.orderVerdict).toBe(OrderVerdict.FamilyFirst);
+    const p = split('Pham Van Dong');
+    expect(p.family).toBe('Pham');
+    expect(p.given).toBe('Dong');
+  });
+
+  it('a leading particle + single token keeps the given populated, never null (regression)', () => {
+    for (const input of ['Van Morrison', 'Del Shannon', 'Du Fu', 'Da Vinci']) {
+      const r = split(input);
+      expect(r.given, `${input} given must be populated`).not.toBeNull();
+      expect(r.given).toBe(input.split(' ')[0]);
+      expect(r.family).toBe(input.split(' ')[1]);
+    }
+  });
+
+  it('does not turn an unknown trailing comma credential into the given name (regression)', () => {
+    const r = split('John Smith, MBA');
+    expect(r.given).toBe('John');
+    expect(r.family).toBe('Smith');
+    expect(r.suffix).toBe('MBA');
+    const cpa = split('Jane Doe, CPA');
+    expect(cpa.given).toBe('Jane');
+    expect(cpa.family).toBe('Doe');
+  });
+
+  it('segments a two-syllable compound Korean surname', () => {
+    const r = split('남궁민수');
+    expect(r.family).toBe('남궁');
+    expect(r.given).toBe('민수');
+    expect(r.orderVerdict).toBe(OrderVerdict.FamilyFirst);
+  });
+
+  it('flags an unsegmentable single native-script token as ambiguous, not a confident mononym', () => {
+    const r = split('王'); // bare single Han char — family/given boundary undetermined
+    expect(r.orderVerdict).toBe(OrderVerdict.Ambiguous);
+    expect(r.given).toBe('王');
+  });
+
+  it('labels the swapped ambiguous candidate neutrally (not "family-first reading")', () => {
+    const r = split('Li Na'); // family-first-leaning collision → ambiguous
+    expect(r.orderVerdict).toBe(OrderVerdict.Ambiguous);
+    expect(r.candidates?.[1]?.reason).not.toMatch(/family-first/);
+  });
+
   it('throws on empty / whitespace input', () => {
     expect(() => split('')).toThrow(NameParseError);
     expect(() => split('   ')).toThrow(NameParseError);

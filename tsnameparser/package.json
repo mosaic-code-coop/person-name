@@ -16,6 +16,7 @@
   "files": ["dist", "README.md", "DESIGN.md", "LICENSE"],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "bench": "vitest run test/split.corpus.test.ts",

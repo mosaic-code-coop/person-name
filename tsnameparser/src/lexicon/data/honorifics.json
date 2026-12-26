@@ -6,5 +6,9 @@
     "mr.", "mr", "mrs.", "mrs", "ms.", "ms", "miss", "mx.",
     "lt.", "col.", "gen.", "capt.", "maj.", "sgt.", "cmdr.", "hon.", "pres."
   ],
-  "suffixes": ["jr.", "jr", "sr.", "sr", "ii", "iii", "iv", "v", "phd", "ph.d.", "md", "m.d.", "esq.", "esq"]
+  "suffixes": [
+    "jr.", "jr", "sr.", "sr", "ii", "iii", "iv", "v",
+    "phd", "ph.d.", "md", "m.d.", "esq.", "esq",
+    "mba", "cpa", "jd", "rn", "dds", "dvm", "llm", "llb", "msc", "dsc", "cfa", "pmp", "pharmd", "edd", "psyd"
+  ]
 }

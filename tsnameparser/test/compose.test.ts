@@ -67,6 +67,29 @@ describe('compose', () => {
     expect(compose({ given: null, family: null, suffix: 'Jr.' }).fullName).toBe('Jr.');
   });
 
+  it('does not silently family-order a collision surname on inbound sync (regression)', () => {
+    // "Lee"/"Kim" are CJK surnames that also read as Western; with no locale, compose must
+    // assemble the safer given-first and flag it, not render "Lee John".
+    const lee = compose({ given: 'John', family: 'Lee' });
+    expect(lee.fullName).toBe('John Lee');
+    expect(lee.orderVerdict).toBe(OrderVerdict.Ambiguous);
+    const kim = compose({ given: 'Anna', family: 'Kim' });
+    expect(kim.fullName).toBe('Anna Kim');
+    expect(kim.orderVerdict).toBe(OrderVerdict.Ambiguous);
+  });
+
+  it('infers Hangul family-first and joins without a space (regression)', () => {
+    const r = compose({ given: '민준', family: '김' });
+    expect(r.fullName).toBe('김민준');
+    const explicit = compose({ given: '민준', family: '김' }, { order: OrderVerdict.FamilyFirst });
+    expect(explicit.fullName).toBe('김민준');
+  });
+
+  it('throws NameParseError on a non-object options argument', () => {
+    expect(() => compose({ given: 'John', family: 'Smith' }, null as never)).toThrow(NameParseError);
+    expect(() => compose({ given: 'John' }, 'en' as never)).toThrow(NameParseError);
+  });
+
   it('throws when no displayable component is present', () => {
     expect(() => compose({ given: '', family: null })).toThrow(NameParseError);
     expect(() => compose({ given: null, family: '  ' })).toThrow(NameParseError);

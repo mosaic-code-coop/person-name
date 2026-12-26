@@ -7,5 +7,5 @@
     "hoàng", "hoang", "huỳnh", "huynh", "phan", "vũ", "vu", "võ", "vo",
     "đặng", "dang", "bùi", "bui", "đỗ", "do", "hồ", "ho", "ngô", "ngo", "dương", "duong"
   ],
-  "middleMarkers": ["văn", "thị"]
+  "middleMarkers": ["văn", "thị", "van", "thi"]
 }

@@ -18,14 +18,19 @@ Design rationale, lexicon sourcing, detection precedence and open questions: [`D
 ## Install & build
 
 ```sh
-npm install        # installs the dev toolchain (typescript + vitest), pinned by package-lock.json
+npm install        # installs the dev toolchain (typescript + vitest)
 npm run build      # tsc -> dist/ (runnable ESM + .d.ts, JSON data copied alongside)
 npm run smoke      # build, then import the built ESM under plain Node to prove it loads
 ```
 
 `package.json` `exports`/`main`/`types` resolve to the built `dist/`. A consumer vendoring
-this package (`file:` dep or registry) imports the compiled output; no build step or
-`node_modules` symlink is required on their side.
+this package via a `file:`/git dependency triggers the `prepare` script, which builds
+`dist/` on install, so no manual build or `node_modules` symlink is needed on their side.
+
+> No `package-lock.json` is committed: this development sandbox blocks the npm registry, so
+> a clean, reproducible lockfile cannot be generated here (a lockfile built against the
+> offline cache pulls in unrelated sibling-project entries). Generate one with a normal
+> `npm install` in an environment with registry access before publishing.
 
 ## Usage
 

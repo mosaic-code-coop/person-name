@@ -57,8 +57,11 @@ framework imports).
   specifiers and JSON import attributes (`with { type: 'json' }`), so `tsc -p
   tsconfig.build.json` emits runnable ESM + `.d.ts` to `dist/` (JSON data files copied
   alongside). `package.json` `main`/`types`/`exports` point at `dist/`; `npm run smoke`
-  builds and imports the built ESM under Node to prove it loads. A `package-lock.json`
-  pins the dev toolchain. `dist/` is git-ignored and rebuilt by `npm run build`.
+  builds and imports the built ESM under Node to prove it loads. A `prepare` script builds
+  `dist/` automatically when the package is installed as a `file:`/git dependency. `dist/` is
+  git-ignored and rebuilt by `npm run build`. (No `package-lock.json` is committed — the dev
+  sandbox blocks the npm registry, so a clean lockfile can't be generated here; generate one
+  where the registry is reachable before publishing.)
 - **No TS `enum`** (CLAUDE.md hard rule): enums are `const` object + derived union.
 - **Named, destructurable exports:** `split`, `compose`, `OrderVerdict`, `NameSource`,
   result/input types, lexicon loader.
@@ -78,7 +81,8 @@ tsnameparser/
     types.ts
     normalize.ts tokenize.ts   # NFC, whitespace, case-fold keys (preserve display spelling)
     locale.ts             # shared family-first locale table (split + compose)
-    detect/ script.ts     # script detect + space-less Han segmentation
+    collision.ts          # shared collision-surname guard (split + compose)
+    detect/ script.ts     # script detect + space-less Han/Hangul segmentation
     rules/  western.ts cjk.ts patronymic.ts iberian.ts types.ts
     lexicon/
       index.ts            # typed loader + Map/Set indices built once at init
@@ -421,9 +425,10 @@ resolved**, not on producing flagged output.
   family matches in full), the same comparison as the upstream `run.mjs`. Results fall into
   **three disjoint buckets** reported overall and by category: resolved-correct /
   resolved-wrong / **ambiguous**. An `ambiguous` verdict **never** counts toward correct,
-  even when the guessed split happens to match. Gate: **resolved-correct ≥ 24/57 (42%)** —
-  the Python `nameparser` floor — counting ambiguous separately. Treat resolved-**wrong** as
-  a safety defect. Current: **44 resolved-correct, 0 resolved-wrong, 13 ambiguous.**
+  even when the guessed split happens to match. Gate: **resolved-correct ≥ 25/57**, strictly
+  above the Python `nameparser` floor of 24/57 (42%) — "beat 42%" means more than a tie —
+  counting ambiguous separately. Treat resolved-**wrong** as a safety defect. Current: **44
+  resolved-correct, 0 resolved-wrong, 13 ambiguous.**
 - **Round-trip (`roundtrip.test.ts`):** for each corpus case, `compose(split(x))` reusing the
   split's order. **Resolved** cases assert the recomposed `fullName` **exactly** restores `x`
   (NFC), so a reordering is a failure — not a sorted-token comparison. The **one structural

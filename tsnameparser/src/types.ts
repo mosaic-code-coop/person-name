@@ -43,6 +43,11 @@ export interface ComposeInput {
   prefix?: string;
   suffix?: string;
   other?: string;
+  /**
+   * Accepted for the canonical record shape, but deliberately INERT: compose never reads it
+   * and never echoes it back (the caller already holds the value). `preferredName` is only
+   * ever *produced*, by `alwaysGuess` seeding — see `ComposeResult.preferredName`.
+   */
   preferredName?: string;
 }
 

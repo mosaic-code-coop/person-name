@@ -11,7 +11,7 @@ import corpus from './fixtures/names.json' with { type: 'json' };
  *  - three disjoint buckets: resolved-correct / resolved-wrong / ambiguous.
  *  - an `ambiguous` verdict NEVER counts toward correct, even when the guessed split happens
  *    to match — a flagged guess is not a resolved answer.
- *  - the gate is on resolved-correct only (>= 24/57 = 42%, the nameparser floor).
+ *  - the gate is on resolved-correct only (>= 25/57, strictly ABOVE nameparser's 24/57 floor).
  */
 interface Case {
   id: string;
@@ -54,7 +54,7 @@ describe('split corpus scoring (no locale hints)', () => {
     byCategory.set(c.category, agg);
   }
 
-  it('resolved-correct beats the nameparser floor (>= 24/57 = 42%), ambiguous excluded', () => {
+  it('resolved-correct beats the nameparser floor (>= 25/57, strictly above 24/57 = 42%), ambiguous excluded', () => {
     // eslint-disable-next-line no-console
     console.log(
       `\ncorpus: ${buckets.correct}/${cases.length} resolved-correct ` +
@@ -63,14 +63,23 @@ describe('split corpus scoring (no locale hints)', () => {
         [...byCategory.entries()].sort().map(([k, v]) => `  ${k.padEnd(20)} ${v.correct}/${v.n}`).join('\n') +
         (resolvedWrong.length ? `\n  resolved-wrong:\n    ${resolvedWrong.join('\n    ')}` : '')
     );
-    expect(buckets.correct).toBeGreaterThanOrEqual(24);
+    expect(buckets.correct).toBeGreaterThanOrEqual(25);
+  });
+
+  it('the three buckets partition the corpus exactly (no case double-counted or dropped)', () => {
+    expect(buckets.correct + buckets.wrong + buckets.ambiguous).toBe(cases.length);
   });
 
   it('every parseable case lands in exactly one bucket (no bail / withheld output)', () => {
     for (const c of cases) {
       const parsed = split(c.input);
+      // never-bail: a parseable name always has at least one of given/family
       expect(parsed.given !== null || parsed.family !== null).toBe(true);
       expect(parsed.nameSource).toBe('derived');
+      // verdict is always one of the three categories, so bucketing is total
+      expect([OrderVerdict.GivenFirst, OrderVerdict.FamilyFirst, OrderVerdict.Ambiguous]).toContain(
+        parsed.orderVerdict
+      );
     }
   });
 });

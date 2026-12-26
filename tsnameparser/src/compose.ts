@@ -1,6 +1,7 @@
 import { lexicon } from './lexicon/index.js';
 import { foldKey } from './normalize.js';
-import { isAllHan, isHanChar } from './detect/script.js';
+import { isAllHan, isAllHangul, isSpacelessScriptChar } from './detect/script.js';
+import { isCollidingRomanized } from './collision.js';
 import { isFamilyFirstLocale, baseLang } from './locale.js';
 import { NameSource, OrderVerdict } from './enums.js';
 import { NameParseError, type ComposeInput, type ComposeOptions, type ComposeResult } from './types.js';
@@ -16,7 +17,10 @@ function str(value: unknown, field: string): string {
   return value.trim();
 }
 
-/** Join segments with a single space, except between two adjacent Han segments (no space). */
+/**
+ * Join segments with a single space, except between two adjacent native-script segments
+ * (Han or Hangul) which are written with no separating space — so "김" + "민준" → "김민준".
+ */
 function joinSegments(segments: string[]): string {
   const parts = segments.filter((s) => s.trim() !== '');
   let out = '';
@@ -28,21 +32,32 @@ function joinSegments(segments: string[]): string {
     }
     const prevLast = out[out.length - 1];
     const curFirst = seg[0];
-    out += isHanChar(prevLast) && isHanChar(curFirst) ? seg : ` ${seg}`;
+    out += isSpacelessScriptChar(prevLast) && isSpacelessScriptChar(curFirst) ? seg : ` ${seg}`;
   }
   return out;
 }
 
-/** Does the family token look family-first (Han script, or a CJK/Vietnamese surname)? */
+/** Case-folded first token of a (possibly multi-token) family name. */
+function firstTokenKey(family: string): string {
+  return foldKey(family.split(' ')[0] ?? '');
+}
+
+/**
+ * Does the family token look family-first? Native CJK/Hangul script always does. A romanised
+ * East-Asian/Vietnamese surname does too — EXCEPT the collision-prone ones (Lee/Kim/Le/…)
+ * that also read as Western names: those must not make compose silently assume family-first
+ * ("John"/"Lee" → "John Lee", flagged, not "Lee John"). Mirrors split's collision guard.
+ */
 function familyLooksFamilyFirst(family: string): boolean {
-  if (isAllHan(family)) return true;
-  const firstToken = foldKey(family.split(' ')[0] ?? '');
-  return lexicon.eastAsianSurnameRomanized.has(firstToken) || lexicon.viSurnames.has(firstToken);
+  if (isAllHan(family) || isAllHangul(family)) return true;
+  const key = firstTokenKey(family);
+  if (isCollidingRomanized(key)) return false;
+  return lexicon.eastAsianSurnameRomanized.has(key) || lexicon.viSurnames.has(key);
 }
 
 /** Does the family token look Vietnamese (for preferredName seeding of the last given token)? */
 function familyLooksVietnamese(family: string): boolean {
-  return lexicon.viSurnames.has(foldKey(family.split(' ')[0] ?? ''));
+  return lexicon.viSurnames.has(firstTokenKey(family));
 }
 
 type Assembly = 'given-first' | 'family-first';
@@ -94,6 +109,10 @@ export function compose(input: ComposeInput, opts: ComposeOptions = {}): Compose
   if (input === null || typeof input !== 'object') {
     throw new NameParseError('compose() requires a parts object');
   }
+  if (opts !== undefined && (opts === null || typeof opts !== 'object')) {
+    throw new NameParseError('compose() options must be an object');
+  }
+  const options: ComposeOptions = opts ?? {};
 
   const given = str(input.given, 'given');
   const family = str(input.family, 'family');
@@ -108,7 +127,7 @@ export function compose(input: ComposeInput, opts: ComposeOptions = {}): Compose
     throw new NameParseError('compose() requires at least one displayable component');
   }
 
-  const { assembly, verdict, locale } = resolveOrder(family, opts);
+  const { assembly, verdict, locale } = resolveOrder(family, options);
 
   const segments =
     assembly === 'family-first'
@@ -125,7 +144,7 @@ export function compose(input: ComposeInput, opts: ComposeOptions = {}): Compose
     result.ambiguousReason = `order not resolved from parts/locale; assembled ${assembly} as a flagged best-effort guess`;
   }
 
-  if (opts.alwaysGuess === true) {
+  if (options.alwaysGuess === true) {
     const seeded = seedPreferred(given, locale);
     if (seeded !== undefined) result.preferredName = seeded;
   }

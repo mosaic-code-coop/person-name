@@ -1,27 +1,13 @@
 import { lexicon } from '../lexicon/index.js';
 import { joinRaw, hasNonAscii, type Token } from '../tokenize.js';
 import { isAllHan, isAllHangul } from '../detect/script.js';
+import { isCollidingRomanized } from '../collision.js';
 import { OrderVerdict } from '../enums.js';
 import type { Partition } from './types.js';
 
 /** A romanised CJK/Korean surname (any of the East-Asian romanised sets). */
 function isEastAsianSurname(key: string): boolean {
   return lexicon.eastAsianSurnameRomanized.has(key);
-}
-
-/**
- * Romanised East-Asian surnames that commonly double as a Western given/surname. For these,
- * a lone first-token match is NOT enough to RESOLVE family-first order (that would silently
- * flip a Western name like "Lee Harvey"/"Tan Mortensen"/"Ng Fournier" whose trailing token
- * is merely absent from the lexicon). They yield a FLAGGED ambiguous best-effort instead,
- * while distinctive surnames (Xi, Mao, Yao, Lim, Yamada) still resolve.
- */
-const COLLIDING_ROMANIZED: ReadonlySet<string> = new Set([
-  'lee', 'tan', 'ng', 'chan', 'sun', 'kim', 'park', 'li', 'ong',
-]);
-
-function collides(key: string): boolean {
-  return COLLIDING_ROMANIZED.has(key) || lexicon.westernSurnames.has(key);
 }
 
 /**
@@ -47,10 +33,11 @@ export function matchWesternisedCjk(tokens: Token[]): Partition | null {
 
 /**
  * CJK / Japanese / Korean family-first (romanised). Resolved as family-first ONLY when the
- * first token is a known East-Asian surname AND the last token is NOT itself any known
- * surname (DESIGN §7.4). A Western given colliding with a romanised CJK surname (e.g.
- * "Lee Smith", "Tan France") therefore falls through rather than silently flipping — the
- * default-Western rule then reads it given-first or flags it ambiguous.
+ * first token is a known East-Asian surname, the last token is NOT itself any known surname
+ * (DESIGN §7.4), AND the first token is not a collision surname. A collision surname with an
+ * unknown partner (e.g. "Tan France") returns a FLAGGED ambiguous partition here; one whose
+ * last token is itself a known surname (e.g. "Lee Smith") returns null and falls through to
+ * the default-Western given-first reading. Either way it never silently flips.
  */
 export function matchCjkFamilyFirst(tokens: Token[]): Partition | null {
   if (tokens.length < 2) return null;
@@ -61,7 +48,7 @@ export function matchCjkFamilyFirst(tokens: Token[]): Partition | null {
   // Both first and last look like surnames → genuinely ambiguous; let the fallback decide.
   if (lexicon.anySurnameRomanized.has(last.key)) return null;
   // A surname that doubles as a Western name is not, on its own, enough to resolve the order.
-  const resolved = !collides(first.key);
+  const resolved = !isCollidingRomanized(first.key);
   return {
     given: joinRaw(tokens.slice(1)),
     family: first.raw,
@@ -73,10 +60,21 @@ export function matchCjkFamilyFirst(tokens: Token[]): Partition | null {
 }
 
 /**
+ * Short ASCII Vietnamese surnames that also read as ordinary English/Dutch words, so a bare
+ * match on one is not enough to resolve order without further evidence. (See the cross-ref
+ * note in collision.ts: le/do/ho also appear there.)
+ */
+const VI_COLLIDING: ReadonlySet<string> = new Set(['le', 'do', 'ho', 'vu', 'vo', 'ngo']);
+
+/**
  * Vietnamese family-first: family is the first token; a Vietnamese middle marker
- * (Văn/Thị) after it is the middle; the remainder is the given. Resolved ONLY when the
- * surname carries Vietnamese diacritics OR a middle marker is present — the bare-ASCII
- * forms (le/do/ho) collide too often with Western names to resolve silently.
+ * (Văn/Thị, and the unaccented Van/Thi) after it is the middle; the remainder is the given.
+ *
+ * Resolved when the surname is a distinctive Vietnamese surname (Nguyen, Pham, Tran, …) —
+ * even unaccented — OR carries Vietnamese diacritics OR a middle marker is present. The short
+ * ASCII forms in VI_COLLIDING above are held back unless they carry diacritics or a middle
+ * marker is present ("Le Van Thanh"). A Vietnamese context here also pre-empts the
+ * Dutch-particle reading of "van" downstream.
  */
 export function matchVietnamese(tokens: Token[]): Partition | null {
   if (tokens.length < 2) return null;
@@ -87,7 +85,8 @@ export function matchVietnamese(tokens: Token[]): Partition | null {
   if (lexicon.anySurnameRomanized.has(last.key)) return null;
   const rest = tokens.slice(1);
   const hasMarker = rest.length >= 2 && lexicon.viMiddleMarkers.has(rest[0]!.key);
-  if (!hasNonAscii(first.raw) && !hasMarker) return null;
+  const distinctive = hasNonAscii(first.raw) || !VI_COLLIDING.has(first.key);
+  if (!distinctive && !hasMarker) return null;
   if (hasMarker) {
     return {
       given: joinRaw(rest.slice(1)),
@@ -114,7 +113,7 @@ export function matchNativeScript(tokens: Token[]): Partition | null {
   if (tokens.length < 2) return null;
   const first = tokens[0]!;
   const isHanSurname = isAllHan(first.raw) && (lexicon.han1.has(first.raw) || lexicon.han2.has(first.raw));
-  const isHangulSurname = isAllHangul(first.raw) && lexicon.hangul1.has(first.raw);
+  const isHangulSurname = isAllHangul(first.raw) && (lexicon.hangul1.has(first.raw) || lexicon.hangul2.has(first.raw));
   if (!isHanSurname && !isHangulSurname) return null;
   return {
     given: joinRaw(tokens.slice(1)),

@@ -52,4 +52,10 @@ describe('round-trip split -> compose', () => {
     const r = compose({ given: s.given, family: s.family }, { order: s.orderVerdict });
     expect(r.fullName).toBe('习近平');
   });
+
+  it('restores space-less Hangul without inserting a space', () => {
+    const s = split('김민준');
+    const r = compose({ given: s.given, family: s.family }, { order: s.orderVerdict });
+    expect(r.fullName).toBe('김민준');
+  });
 });

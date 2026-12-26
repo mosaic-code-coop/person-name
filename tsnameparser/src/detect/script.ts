@@ -13,6 +13,16 @@ export function isHanChar(ch: string | undefined): boolean {
   return ch !== undefined && HAN.test(ch);
 }
 
+/** True if a single character is Hangul script. */
+export function isHangulChar(ch: string | undefined): boolean {
+  return ch !== undefined && HANGUL.test(ch);
+}
+
+/** True if adjacent characters of this script are written with no separating space (CJK/Hangul names). */
+export function isSpacelessScriptChar(ch: string | undefined): boolean {
+  return isHanChar(ch) || isHangulChar(ch);
+}
+
 export function isAllHan(s: string): boolean {
   const chars = [...s];
   return chars.length > 0 && chars.every((ch) => HAN.test(ch));
@@ -24,36 +34,35 @@ export function isAllHangul(s: string): boolean {
 }
 
 /**
- * Segment a space-less Han string into { family, given } using the surname lexicon:
- * longest-matching surname prefix (2 chars before 1) becomes the family, the remainder
- * the given. Returns null when no surname prefix matches, or when the remainder would be
- * empty (a bare surname is not a family-first split — the caller falls back to mononym).
+ * Segment a space-less native-script string: the longest-matching surname prefix (a
+ * two-char compound before a single char) becomes the family, the remainder the given.
+ * Returns null when no surname prefix matches, or when the remainder would be empty (a bare
+ * surname is not a family-first split — the caller falls back to a mononym/ambiguous result).
  */
-export function segmentHan(token: string): { family: string; given: string } | null {
+function segmentSpaceless(
+  token: string,
+  twoChar: ReadonlySet<string>,
+  oneChar: ReadonlySet<string>
+): { family: string; given: string } | null {
   const chars = [...token];
   if (chars.length < 2) return null;
   const two = chars.slice(0, 2).join('');
-  if (lexicon.han2.has(two) && chars.length > 2) {
+  if (twoChar.has(two) && chars.length > 2) {
     return { family: two, given: chars.slice(2).join('') };
   }
   const one = chars[0] as string;
-  if (lexicon.han1.has(one)) {
+  if (oneChar.has(one)) {
     return { family: one, given: chars.slice(1).join('') };
   }
   return null;
 }
 
-/**
- * Segment a space-less Hangul string. Korean surnames in the lexicon are single
- * syllables; the first syllable becomes the family, the remainder the given. Returns null
- * when the first syllable is not a known surname or the remainder would be empty.
- */
+/** Segment a space-less Han string (zh compound surnames before single-char surnames). */
+export function segmentHan(token: string): { family: string; given: string } | null {
+  return segmentSpaceless(token, lexicon.han2, lexicon.han1);
+}
+
+/** Segment a space-less Hangul string (two-syllable compound surnames 남궁/선우 before single). */
 export function segmentHangul(token: string): { family: string; given: string } | null {
-  const chars = [...token];
-  if (chars.length < 2) return null;
-  const one = chars[0] as string;
-  if (lexicon.hangul1.has(one)) {
-    return { family: one, given: chars.slice(1).join('') };
-  }
-  return null;
+  return segmentSpaceless(token, lexicon.hangul2, lexicon.hangul1);
 }

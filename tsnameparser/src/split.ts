@@ -18,8 +18,13 @@ import { defaultWestern } from './rules/western.js';
 
 /**
  * Normalise comma forms into a plain "given … family" string so the main pipeline never
- * sees punctuation. Handles "Family, Given" (reordered) and trailing suffix segments
- * ("John Smith, Jr.", "Smith, John, PhD"). Never leaks a comma into the result.
+ * sees punctuation. Two supported shapes:
+ *  - "Family, Given" — exactly one comma, a single-token family first, a non-suffix given
+ *    after → reordered to "Given Family" ("Smith, John", "Dr. Smith, John").
+ *  - "Given Family, Suffix" — trailing segments that are known suffixes/post-nominal
+ *    credentials ("John Smith, Jr.", "John Smith, MBA") → appended for stripAffixes to peel.
+ * An unknown trailing comma-segment is NOT turned into a given name; it is appended to the
+ * name as-is. Never leaks a comma into the result.
  */
 function reorderCommas(normalized: string): string {
   if (!normalized.includes(',')) return normalized;
@@ -31,21 +36,22 @@ function reorderCommas(normalized: string): string {
   const [main, ...rest] = segs as [string, ...string[]];
   const isAllSuffix = (seg: string): boolean =>
     seg.split(' ').every((w) => lexicon.suffixes.has(foldKey(w)));
-  // "Family, Given" → given first; trailing all-suffix segments go to the end. Honorifics
-  // that lead the main (family) segment stay at the very front so stripAffixes still sees
+  // Honorifics leading the main segment stay at the very front so stripAffixes still sees
   // them ("Dr. Smith, John" → "Dr. John Smith", not "John Dr. Smith").
   const mainTokens = main.split(' ');
   let h = 0;
   while (h < mainTokens.length - 1 && lexicon.honorifics.has(foldKey(mainTokens[h]!))) h++;
   const leadHonorifics = mainTokens.slice(0, h);
   const mainCore = mainTokens.slice(h);
-  const givenSegs: string[] = [];
   const suffixSegs: string[] = [];
-  for (const seg of rest) (isAllSuffix(seg) ? suffixSegs : givenSegs).push(seg);
-  return [...leadHonorifics, ...givenSegs, ...mainCore, ...suffixSegs]
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const nonSuffixSegs: string[] = [];
+  for (const seg of rest) (isAllSuffix(seg) ? suffixSegs : nonSuffixSegs).push(seg);
+  // "Family, Given": one comma, a bare single-token family, a single non-suffix remainder.
+  const familyGiven = segs.length === 2 && nonSuffixSegs.length === 1 && mainCore.length === 1;
+  const ordered = familyGiven
+    ? [...leadHonorifics, ...nonSuffixSegs, ...mainCore, ...suffixSegs]
+    : [...leadHonorifics, ...mainCore, ...nonSuffixSegs, ...suffixSegs];
+  return ordered.join(' ').replace(/\s+/g, ' ').trim();
 }
 
 function stripAffixes(tokens: Token[]): { prefix: Token[]; core: Token[]; suffix: Token[] } {
@@ -57,6 +63,7 @@ function stripAffixes(tokens: Token[]): { prefix: Token[]; core: Token[]; suffix
 }
 
 function singleToken(only: Token): Partition {
+  const native = isAllHan(only.raw) || isAllHangul(only.raw);
   if (isAllHan(only.raw)) {
     const seg = segmentHan(only.raw);
     if (seg) {
@@ -68,6 +75,16 @@ function singleToken(only: Token): Partition {
     if (seg) {
       return { given: seg.given, family: seg.family, orderVerdict: OrderVerdict.FamilyFirst, reason: 'Hangul surname-prefix segmentation' };
     }
+  }
+  // A single native-script token whose surname we cannot segment out is NOT a confident
+  // given-first mononym — the family/given boundary is undetermined, so flag it ambiguous.
+  if (native) {
+    return {
+      given: only.raw,
+      family: null,
+      orderVerdict: OrderVerdict.Ambiguous,
+      reason: 'native-script token; surname boundary not found in the lexicon',
+    };
   }
   return { given: only.raw, family: null, orderVerdict: OrderVerdict.GivenFirst, reason: 'mononym — single token, no family name' };
 }
@@ -152,9 +169,12 @@ export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
   if (opts.locale !== undefined) result.localeUsed = opts.locale;
 
   if (p.orderVerdict === OrderVerdict.Ambiguous) {
+    // Two readings: the engine's best-effort partition, and the same tokens with given and
+    // family swapped. The swap's direction depends on which way the primary leaned, so the
+    // label stays neutral rather than asserting a specific (possibly wrong) order.
     result.candidates = [
       { given: p.given, family: p.family, reason: p.reason },
-      { given: p.family, family: p.given, reason: 'alternative: family-first reading' },
+      { given: p.family, family: p.given, reason: 'alternative reading: given and family swapped' },
     ];
   }
   return result;
