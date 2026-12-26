@@ -30,7 +30,16 @@ function recompose(input: string): { fullName: string; verdict: OrderVerdict } {
 //  - japanese-kanji-spaced: native Han composes space-less, dropping the input's stray space.
 //  - comma-form: "Family, Given" input re-emits as "Given Family" (the comma is punctuation,
 //    not a token). These differ in spacing/punctuation/order, not in name content.
-const structuralException = new Set(['singaporean-chinese', 'japanese-kanji-spaced', 'comma-form']);
+//  - nickname-quoted / parenthetical-nickname: a mid-string nickname is moved to `other` (it is
+//    neither given, middle, nor family), which compose re-emits trailing — the token is kept,
+//    its mid-string position is not.
+const structuralException = new Set([
+  'singaporean-chinese',
+  'japanese-kanji-spaced',
+  'comma-form',
+  'nickname-quoted',
+  'parenthetical-nickname',
+]);
 
 describe('round-trip split -> compose', () => {
   it('exactly restores every RESOLVED case (order preserved, not just token multiset)', () => {

@@ -15,6 +15,7 @@ import particles from './data/particles.json' with { type: 'json' };
 import honorifics from './data/honorifics.json' with { type: 'json' };
 import theophoric from './data/theophoric.json' with { type: 'json' };
 import compoundGivenData from './data/compound-given.json' with { type: 'json' };
+import hungarian from './data/surnames.hungarian.json' with { type: 'json' };
 
 export interface Lexicon {
   cjkRomanized: ReadonlySet<string>;
@@ -43,6 +44,8 @@ export interface Lexicon {
   divineAttributes: ReadonlySet<string>;
   /** Conventional multi-token given names ("josé luis", "maria do carmo"), joined-key form. */
   compoundGiven: ReadonlySet<string>;
+  /** Distinctive, collision-excluded Hungarian surnames, for markerless family-first detection. */
+  hungarianSurnames: ReadonlySet<string>;
   honorifics: ReadonlySet<string>;
   /** Generational/academic suffixes safe to peel from a bare token ("Jr.", "III", "PhD"). */
   suffixes: ReadonlySet<string>;
@@ -85,6 +88,7 @@ export const lexicon: Lexicon = {
   abdPrefixes: set(theophoric.abd_prefixes),
   divineAttributes: set(theophoric.divine_attributes),
   compoundGiven: set(compoundGivenData.compound_given),
+  hungarianSurnames: set(hungarian.surnames),
   honorifics: set(honorifics.honorifics),
   suffixes: set(honorifics.suffixes),
   credentials: set(honorifics.credentials),

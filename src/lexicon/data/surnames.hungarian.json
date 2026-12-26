@@ -1,0 +1,9 @@
+{
+  "about": "Distinctive Hungarian surnames for markerless family-first detection. Hungarian is natively family-first ('Nagy László' = family Nagy); romanised abroad it is often flipped to given-first. When one of these leads a two-token Latin name, the leading token is the family. DELIBERATELY EXCLUDED: tokens that collide with common English words or given names (Kiss, Simon, Kis) and surnames that double as Hungarian given names (Balázs, Gáspár, Antal, Farkas) — those fall back to the Western default rather than risk a wrong flip. locale:'hu' remains the fully-reliable path (see FAMILY_FIRST_LANGS). Membership only, not frequency.",
+  "surnames": [
+    "Nagy", "Kovács", "Szabó", "Tóth", "Horváth", "Varga", "Molnár", "Németh",
+    "Balogh", "Takács", "Juhász", "Lakatos", "Mészáros", "Szilágyi", "Fehér",
+    "Szűcs", "Kocsis", "Pintér", "Hegedűs", "Sipos", "Fodor", "Rácz", "Papp",
+    "Deák", "Oláh", "Vörös", "Fekete", "Boros", "Gulyás", "Orbán"
+  ]
+}

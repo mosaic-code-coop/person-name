@@ -389,6 +389,27 @@ describe('split rules', () => {
     expect(r.family).toBe('Fernandes');
   });
 
+  it('treats a Portuguese/Brazilian generational word as a suffix, not the family', () => {
+    const r = split('José Silva Filho');
+    expect(r.given).toBe('José');
+    expect(r.family).toBe('Silva');
+    expect(r.suffix).toBe('Filho');
+  });
+
+  it('routes a nickname to other, not middle (both quote and parenthesis styles)', () => {
+    const q = split('Dwayne "The Rock" Johnson');
+    expect(q.given).toBe('Dwayne');
+    expect(q.family).toBe('Johnson');
+    expect(q.middle).toBeUndefined();
+    expect(q.other).toBe('"The Rock"');
+
+    const p = split('William (Bill) Clinton');
+    expect(p.given).toBe('William');
+    expect(p.family).toBe('Clinton');
+    expect(p.middle).toBeUndefined();
+    expect(p.other).toBe('(Bill)');
+  });
+
   it('resolves an Arabic-script nisba surname (yaa suffix) but leaves an epithet ambiguous', () => {
     const nisba = split('محمد الفارسي'); // al-Fārisī → surname
     expect(nisba.given).toBe('محمد');
@@ -397,5 +418,17 @@ describe('split rules', () => {
 
     const epithet = split('فاطمة الزهراء'); // al-Zahrāʾ → NOT a nisba; honestly ambiguous, not wrong
     expect(epithet.orderVerdict).toBe(OrderVerdict.Ambiguous);
+  });
+
+  it('flips a leading distinctive Hungarian surname to family-first (markerless)', () => {
+    const r = split('Nagy László');
+    expect(r.family).toBe('Nagy');
+    expect(r.given).toBe('László');
+    expect(r.orderVerdict).toBe(OrderVerdict.FamilyFirst);
+    // A Hungarian surname in trailing position already resolves given-first by default.
+    expect(split('László Nagy').family).toBe('Nagy');
+    // An excluded English-overlap token is NOT flipped (stays Western default).
+    const k = split('Simon Nagy');
+    expect(k.given).toBe('Simon');
   });
 });

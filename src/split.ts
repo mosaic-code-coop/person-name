@@ -22,6 +22,7 @@ import {
   matchNativeScript,
 } from './rules/cjk.js';
 import { defaultWestern } from './rules/western.js';
+import { matchHungarianFamilyFirst } from './rules/hungarian.js';
 
 /** A comma segment's words are all peelable here: generational suffixes OR (comma-only) credentials. */
 function isAllCommaSuffix(seg: string): boolean {
@@ -244,6 +245,7 @@ function partition(core: Token[], locale: string | undefined): Partition {
     matchSurnameParticle(core),
     matchTwoSurname(core),
     matchIberianConjunction(core),
+    matchHungarianFamilyFirst(core),
   ];
   for (const r of rules) {
     if (r) return r;
@@ -251,11 +253,31 @@ function partition(core: Token[], locale: string | undefined): Partition {
   return defaultWestern(core);
 }
 
+/**
+ * Pull quoted ("The Rock") or parenthetical (Bill) nicknames out of the name string. A nickname
+ * is neither a given, a middle, nor a family name, so it must not land in `middle`; the
+ * extracted text (brackets and all, losslessly) goes to the result's `other`. Apostrophes are
+ * left untouched so O'Brien / D'Angelo are unaffected.
+ */
+const NICKNAME_SEGMENT = /"[^"]*"|\u201c[^\u201d]*\u201d|\([^)]*\)/g;
+function extractNicknames(s: string): { text: string; nickname: string } {
+  const found: string[] = [];
+  const text = s
+    .replace(NICKNAME_SEGMENT, (m) => {
+      found.push(m);
+      return ' ';
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { text, nickname: found.join(' ') };
+}
+
 export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
   if (typeof fullName !== 'string') {
     throw new NameParseError('split() requires a string');
   }
-  const { text, commaSuffix, other, forceAmbiguous, forced } = reorderCommas(normalize(fullName));
+  const { text: deNicked, nickname } = extractNicknames(normalize(fullName));
+  const { text, commaSuffix, other, forceAmbiguous, forced } = reorderCommas(deNicked);
 
   // "Family, Given" comma form: the comma resolves the boundary, so emit it directly without
   // running order inference (which would truncate an unrecognised multi-token family).
@@ -268,6 +290,7 @@ export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
     };
     if (forced.prefix !== '') result.prefix = forced.prefix;
     if (commaSuffix !== '') result.suffix = commaSuffix;
+    if (nickname !== '') result.other = nickname;
     if (opts.locale !== undefined) result.localeUsed = opts.locale;
     return result;
   }
@@ -300,7 +323,7 @@ export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
   const suffixStr = [suffix.length > 0 ? joinRaw(suffix) : '', commaSuffix].filter((s) => s !== '').join(' ');
   if (suffixStr !== '') result.suffix = suffixStr;
   // `other` from a partition rule, plus any unrecognised trailing comma segment.
-  const otherStr = [p.other ?? '', other].filter((s) => s !== '').join(' ');
+  const otherStr = [p.other ?? '', other, nickname].filter((s) => s !== '').join(' ');
   if (otherStr !== '') result.other = otherStr;
   if (opts.locale !== undefined) result.localeUsed = opts.locale;
 
