@@ -117,7 +117,9 @@ export type NameSource = (typeof NameSource)[keyof typeof NameSource];
   canonical; `givenName`/`familyName`/`middle`/`prefix`/`suffix` nullable, usually null;
   `name_source` precedence `manual > source/derived`. The package computes `'derived'`
   provenance; **persistence precedence lives in the calling service**, not the package.
-- `name_source` on every result from this package is the literal `'derived'`.
+- `nameSource` on every result from this package is the literal `'derived'`. (The
+  snake_case `name_source` above refers to the persistence/model enum, mapped by the
+  consumer; the package's own result key is camelCase `nameSource`.)
 
 ---
 
@@ -170,8 +172,10 @@ native-script string gets a best-effort segmentation with `ambiguous` + candidat
 null result.
 
 **Errors:** only empty/whitespace-only/non-string input throws `NameParseError`
-(fail-closed). A parseable name **never** throws and never returns null parts — it returns a
-best-effort result with an honest `orderVerdict`.
+(fail-closed). A parseable name **never** throws and never returns a wholly empty split —
+`given` is always populated for parseable input. **`family: null` is a valid structural
+outcome** (mononym/patronymic — there is no inherited family name), not a bail or a failure;
+the never-bail rule bans refusing to parse, not the legitimate null family.
 
 > **`other` field — decision to confirm (OQ1):** the requested shape has no home for
 > patronymic material (`bin Abdul Razak`) distinct from given/family. Folding it into `given`
@@ -192,7 +196,8 @@ compose(
 
 interface ComposeResult {
   fullName: string;            // ALWAYS produced — never null (see below)
-  preferredName?: string;      // populated only when seeded (see preferredName rule)
+  preferredName?: string;      // present ONLY when alwaysGuess seeds it; otherwise omitted
+                               // (the package does not echo the caller's input value back)
   orderVerdict: OrderVerdict;
   nameSource: 'derived';
   ambiguousReason?: string;    // present when orderVerdict === 'ambiguous'
@@ -222,8 +227,9 @@ interface ComposeResult {
   blindly `given`. A locale registry defines, per tradition, which component that is
   (Western → given; Vietnamese → the last element of the given sequence; Spanish → first
   given; CJK → may be the romanised given, etc.).
-  - **Default: compose does NOT populate `preferredName`** (caller-supplied value preserved
-    unchanged; no inference).
+  - **Default: compose does NOT populate `preferredName`** — `ComposeResult.preferredName` is
+    omitted (not echoed) when `alwaysGuess` is off, even if the caller passed one. The
+    caller already holds that value; the package neither infers nor re-emits it.
   - **`opts.alwaysGuess === true`:** compose seeds `preferredName` with the locale-appropriate
     choice (falls back to `given` when the locale has no specific rule). Keeps canonical
     seeding opt-in so re-syncs don't clobber a curated value unless asked.
@@ -323,7 +329,10 @@ Explicit precedence, evidence → **categorical** verdict (no numbers):
 
 Rule conflicts resolve by the stated precedence (locale > script > surname lexicon >
 orthographic); same-priority disagreement → `ambiguous`. If no signal resolves order →
-`ambiguous`, never western default.
+`orderVerdict: 'ambiguous'`. A best-effort order (given-first) **may be used to assemble the
+output** so the sync proceeds, but it is **always flagged `ambiguous`** — never an
+*unflagged/silent* western default. The prohibition is on presenting a western guess **as
+resolved**, not on producing flagged output.
 
 ---
 
@@ -332,12 +341,17 @@ orthographic); same-priority disagreement → `ambiguous`. If no signal resolves
 - **`ambiguous` is a first-class result — surfaced, never swallowed, never an exception
   hiding a guess.** Both `split` and `compose` always return usable output plus an honest
   `orderVerdict`; the flag (+ `candidates`/`ambiguousReason`) is how uncertainty surfaces.
-- **Best-effort, not bail:** a wrong-but-flagged result an admin can correct is better than
-  withheld/null output that breaks a sync. So neither API returns null parts or a null
-  `fullName` for a parseable name — they guess the best structure and mark it `ambiguous`.
-- **Not silent:** "best-effort" is distinct from "silently western-ordered." Any guessed
-  order carries `orderVerdict: 'ambiguous'` so a consumer can route it to review; the package
-  never presents a guess as resolved.
+- **Best-effort, not bail (user direction):** a wrong-but-flagged result an admin can correct
+  is better than withheld/null output that breaks a sync. So neither API refuses to parse a
+  parseable name — split always returns a populated `given` (with `family: null` where the
+  structure is a genuine mononym/patronymic), compose always returns a `fullName`; both mark
+  the result `ambiguous` when the structure/order was guessed.
+- **Not silent, and not asserted canonical:** "best-effort" is distinct from both "silently
+  western-ordered" and "safe canonical data." A guessed order carries `orderVerdict:
+  'ambiguous'`; that flag explicitly means **this output is a provisional guess for review,
+  NOT asserted-safe canonical data.** The package produces usable output + the flag; whether
+  a flagged result is persisted as canonical is the consumer's decision (out of scope). The
+  package never labels a guess `given_first`/`family_first`.
 - **The library's contribution to the downstream review seam (req 5):** it emits the
   categorical verdict + `candidates` + reason that a consumer's review queue keys off. The
   queue itself (persistence, admin UI, `manual`-wins precedence, audit) is the **consumer's
@@ -372,12 +386,14 @@ orthographic); same-priority disagreement → `ambiguous`. If no signal resolves
   repos at test time.
 - **Split scoring (beat 42%):** port the benchmark scorer exactly for comparability — NFC +
   lowercase; `expected.family === null` requires empty/null family; multi-token family matches
-  in full; scored on `given` **and** `family` together (`run.mjs:54-59`). Assert **> 24/57
-  correct (> 42%)**, the floor to beat Python `nameparser`. **Report resolved-correct,
-  resolved-wrong, ambiguous, and unsupported counts separately, overall and by
-  category/script.** Treat resolved-**wrong** as a safety defect; do **not** lift the
-  percentage by labelling hard cases "unsupported" or counting ambiguous as correct. Set the
-  initial CI gate at 42% and ratchet up in lexicon PRs.
+  in full; scored on `given` **and** `family` together (`run.mjs:54-59`, `norm` at
+  `run.mjs:17`). Gate: assert **≥ 25/57 correct (43.9%)** — strictly beats Python
+  `nameparser`'s 24/57 (42.1%) by at least one case. (The threshold is pinned to the case
+  count, not a rounded "42%", because a 42% gate is met by tying `nameparser` at 24/57.)
+  **Report resolved-correct, resolved-wrong, ambiguous, and unsupported counts separately,
+  overall and by category/script.** Treat resolved-**wrong** as a safety defect; do **not**
+  lift the count by labelling hard cases "unsupported" or counting ambiguous as correct.
+  Ratchet the gate up in lexicon PRs.
 - **Locale-hinted second view:** re-run feeding each case its origin as `locale`, reported
   **separately** from the no-hint baseline (measures the headroom the benchmark flagged) —
   reported, not gated initially; never mixed with the baseline score.
@@ -434,7 +450,7 @@ orthographic); same-priority disagreement → `ambiguous`. If no signal resolves
 | Tight, fail-closed lib-module pattern is the template norm (throws `ValidationError`, no silent fallback) | `api/src/lib/normalize-phone.ts`, `person-matching.ts` |
 | `confidence: number // 0..1` exists in the template's import auto-mapper — the anti-pattern the hard rule forbids | `api/src/lib/imports/auto-map.ts` |
 | Template `main` has **no given/family/name_source columns**; `Person` has only `fullName String`, `preferredName String?` | `api/prisma/schema.prisma` `model Person` L1353; grep for `givenName`/`name_source` on Person → no hits |
-| Benchmark = 57 cases, 17 categories, 49 latin / 8 native; 16 null-family, 10 middle, 6 honorific, 3 suffix; scorer = NFC+lowercase, null family ⇒ empty match, multi-token family full match, scores given AND family together | direct count of `names.json` (`node` tally, this run); `run.mjs` `norm`/`scoreCase` L54-59 |
+| Benchmark = 57 cases, 17 categories, 49 latin / 8 native; 16 null-family, 10 middle, 6 honorific, 3 suffix; scorer = NFC+lowercase, null family ⇒ empty match, multi-token family full match, scores given AND family together | direct count of `names.json` (`node` tally, this run); `run.mjs` `scoreCase` L54-59, `norm` L17 |
 | Baselines: parse-full-name 26%, humanparser 35%, nameparser 42%; all 0% on han/malaysian/singaporean-chinese/vietnamese; locale headroom unmeasured | `name-split-benchmark/README.md` results table |
 | No git remote in this worktree; rebase onto `main` is a no-op (branch == `main` tip) | `git remote -v` empty; `git rev-parse HEAD main` identical; `git rebase main` → "up to date" |
 
