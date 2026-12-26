@@ -9,12 +9,12 @@ const HAN = /\p{Script=Han}/u;
 const HANGUL = /\p{Script=Hangul}/u;
 
 /** True if a single character is Han script. */
-export function isHanChar(ch: string | undefined): boolean {
+function isHanChar(ch: string | undefined): boolean {
   return ch !== undefined && HAN.test(ch);
 }
 
 /** True if a single character is Hangul script. */
-export function isHangulChar(ch: string | undefined): boolean {
+function isHangulChar(ch: string | undefined): boolean {
   return ch !== undefined && HANGUL.test(ch);
 }
 

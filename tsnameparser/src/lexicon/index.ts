@@ -16,10 +16,8 @@ import honorifics from './data/honorifics.json' with { type: 'json' };
 
 export interface Lexicon {
   cjkRomanized: ReadonlySet<string>;
-  jaRomaji: ReadonlySet<string>;
   viSurnames: ReadonlySet<string>;
   viMiddleMarkers: ReadonlySet<string>;
-  koRomanized: ReadonlySet<string>;
   westernSurnames: ReadonlySet<string>;
   iberianSurnames: ReadonlySet<string>;
   /** Union of the romanised East-Asian surname sets (zh pinyin + ja romaji + ko). */
@@ -56,10 +54,8 @@ const iberianSurnames = set(iberian.surnames);
 
 export const lexicon: Lexicon = {
   cjkRomanized,
-  jaRomaji,
   viSurnames,
   viMiddleMarkers: set(vi.middleMarkers),
-  koRomanized,
   westernSurnames,
   iberianSurnames,
   eastAsianSurnameRomanized: new Set<string>([...cjkRomanized, ...jaRomaji, ...koRomanized]),
