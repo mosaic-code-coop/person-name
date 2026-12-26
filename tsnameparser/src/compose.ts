@@ -1,10 +1,9 @@
 import { lexicon } from './lexicon/index';
 import { foldKey } from './normalize';
 import { isAllHan } from './detect/script';
-import { OrderVerdict } from './enums';
+import { isFamilyFirstLocale } from './locale';
+import { NameSource, OrderVerdict } from './enums';
 import { NameParseError, type ComposeInput, type ComposeOptions, type ComposeResult } from './types';
-
-const FAMILY_FIRST_LOCALES = new Set(['zh', 'ja', 'ko', 'vi', 'hu', 'zh-cn', 'zh-tw', 'ja-jp']);
 
 const blank = (s: string | null | undefined): boolean => s === null || s === undefined || s.trim() === '';
 
@@ -40,20 +39,31 @@ function familyLooksFamilyFirst(family: string): boolean {
   );
 }
 
-function resolveOrder(
-  input: ComposeInput,
-  opts: ComposeOptions
-): { order: OrderVerdict; reason?: string } {
-  if (opts.order !== undefined) return { order: opts.order };
+type Assembly = 'given-first' | 'family-first';
+
+/**
+ * Decide assembly direction and the verdict reported to the caller. An explicit `order`
+ * or `locale` yields a RESOLVED verdict. Inferring the direction from the part shape is a
+ * guess, so the verdict is `ambiguous` (§8: a guess is never presented as resolved) even
+ * though we still assemble in the inferred direction so the sync proceeds.
+ */
+function resolveOrder(input: ComposeInput, opts: ComposeOptions): { assembly: Assembly; verdict: OrderVerdict } {
+  if (opts.order !== undefined) {
+    const assembly: Assembly = opts.order === OrderVerdict.FamilyFirst ? 'family-first' : 'given-first';
+    return { assembly, verdict: opts.order };
+  }
   if (opts.locale !== undefined) {
-    return { order: FAMILY_FIRST_LOCALES.has(opts.locale.toLowerCase()) ? OrderVerdict.FamilyFirst : OrderVerdict.GivenFirst };
+    return isFamilyFirstLocale(opts.locale)
+      ? { assembly: 'family-first', verdict: OrderVerdict.FamilyFirst }
+      : { assembly: 'given-first', verdict: OrderVerdict.GivenFirst };
   }
-  if (!blank(input.family) && familyLooksFamilyFirst(input.family as string)) {
-    return { order: OrderVerdict.FamilyFirst };
+  // A given-only compose (no family) is unambiguously given-only — not a guess.
+  if (blank(input.family)) {
+    return { assembly: 'given-first', verdict: OrderVerdict.GivenFirst };
   }
-  if (!blank(input.family)) return { order: OrderVerdict.GivenFirst };
-  // No family and no hint: a mononym-ish compose is unambiguously given-only.
-  return { order: OrderVerdict.GivenFirst };
+  // Family present, no explicit order/locale: infer direction, but flag it as a guess.
+  const assembly: Assembly = familyLooksFamilyFirst(input.family as string) ? 'family-first' : 'given-first';
+  return { assembly, verdict: OrderVerdict.Ambiguous };
 }
 
 function seedPreferred(given: string, locale: string | undefined): string | undefined {
@@ -77,23 +87,21 @@ export function compose(input: ComposeInput, opts: ComposeOptions = {}): Compose
   const suffix = blank(input.suffix) ? '' : (input.suffix as string).trim();
   const other = blank(input.other) ? '' : (input.other as string).trim();
 
-  const { order } = resolveOrder(input, opts);
-  const effectiveOrder = order === OrderVerdict.FamilyFirst ? OrderVerdict.FamilyFirst : OrderVerdict.GivenFirst;
+  const { assembly, verdict } = resolveOrder(input, opts);
 
   const segments =
-    effectiveOrder === OrderVerdict.FamilyFirst
+    assembly === 'family-first'
       ? [prefix, family, middle, given, other, suffix]
       : [prefix, given, middle, family, other, suffix];
 
   const result: ComposeResult = {
     fullName: joinSegments(segments),
-    orderVerdict: order,
-    nameSource: 'derived',
+    orderVerdict: verdict,
+    nameSource: NameSource.Derived,
   };
 
-  if (order === OrderVerdict.Ambiguous) {
-    result.ambiguousReason =
-      'order not resolved from parts/locale; assembled given-first as a flagged best-effort guess';
+  if (verdict === OrderVerdict.Ambiguous) {
+    result.ambiguousReason = `order not resolved from parts/locale; assembled ${assembly} as a flagged best-effort guess`;
   }
 
   if (opts.alwaysGuess === true) {

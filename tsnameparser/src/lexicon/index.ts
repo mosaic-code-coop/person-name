@@ -3,6 +3,7 @@
  * split and compose. Lookups return a classification (a boolean/category) and never a
  * number: frequency/rank are curation metadata only and are deliberately not loaded here.
  */
+import { foldKey } from '../normalize';
 import zh from './data/surnames.zh.json';
 import ja from './data/surnames.ja.json';
 import vi from './data/surnames.vi.json';
@@ -31,12 +32,11 @@ export interface Lexicon {
   han2: ReadonlySet<string>;
   surnameParticles: ReadonlySet<string>;
   patronymicMarkers: ReadonlySet<string>;
-  twoSurnameLocales: ReadonlySet<string>;
   honorifics: ReadonlySet<string>;
   suffixes: ReadonlySet<string>;
 }
 
-const set = (xs: readonly string[]): ReadonlySet<string> => new Set(xs.map((x) => x.normalize('NFC').toLowerCase()));
+const set = (xs: readonly string[]): ReadonlySet<string> => new Set(xs.map(foldKey));
 
 const cjkRomanized = set(zh.pinyin);
 const jaRomaji = set(ja.romaji);
@@ -65,8 +65,7 @@ export const lexicon: Lexicon = {
   han1: new Set<string>(zh.han1),
   han2: new Set<string>([...zh.han2, ...ja.kanji2]),
   surnameParticles: set(particles.surname_particles),
-  patronymicMarkers: new Set<string>(particles.patronymic_markers.map((x) => x.normalize('NFC').toLowerCase())),
-  twoSurnameLocales: set(particles.two_surname_locales),
+  patronymicMarkers: set(particles.patronymic_markers),
   honorifics: set(honorifics.honorifics),
   suffixes: set(honorifics.suffixes),
 };

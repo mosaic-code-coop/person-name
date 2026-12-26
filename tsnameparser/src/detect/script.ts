@@ -5,20 +5,7 @@
  */
 import { lexicon } from '../lexicon/index';
 
-export type Script = 'han' | 'hangul' | 'arabic' | 'latin' | 'other';
-
 const HAN = /\p{Script=Han}/u;
-const HANGUL = /\p{Script=Hangul}/u;
-const ARABIC = /\p{Script=Arabic}/u;
-const LATIN = /\p{Script=Latin}/u;
-
-export function detectScript(s: string): Script {
-  if (HAN.test(s)) return 'han';
-  if (HANGUL.test(s)) return 'hangul';
-  if (ARABIC.test(s)) return 'arabic';
-  if (LATIN.test(s)) return 'latin';
-  return 'other';
-}
 
 export function isAllHan(s: string): boolean {
   return [...s].every((ch) => HAN.test(ch));

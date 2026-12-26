@@ -71,12 +71,14 @@ tsnameparser/
     enums.ts              # OrderVerdict, NameSource (const + union) + written defs
     types.ts
     normalize.ts tokenize.ts   # NFC, whitespace, case-fold keys (preserve display spelling)
-    detect/ script.ts order.ts orthographic.ts
-    rules/  western.ts cjk.ts patronymic.ts iberian.ts
+    locale.ts             # shared family-first locale table (split + compose)
+    detect/ script.ts     # script detect + space-less Han segmentation
+    rules/  western.ts cjk.ts patronymic.ts iberian.ts types.ts
     lexicon/
       index.ts            # typed loader + Map/Set indices built once at init
       data/ surnames.zh.json surnames.vi.json surnames.ko.json surnames.ja.json
-            surnames.western.json given.western.json particles.json honorifics.json
+            surnames.western.json surnames.iberian.json given.western.json
+            particles.json honorifics.json
       SOURCES.md          # provenance + license + attribution + review date per file
   test/
     fixtures/names.json   # frozen copy of the 57-case benchmark corpus (attributed)
@@ -155,8 +157,8 @@ Pipeline (deterministic, pure, no fabrication):
    ranges. Native CJK/Hangul → strong `family_first` prior and triggers **segmentation** of
    space-less Han (`习近平` → surname-lexicon longest-match `习` | remainder `近平`) — the gap
    all libs score 0% on. Script evidence supports order; it does not assert ethnicity.
-4. **Order decision** (`detect/order.ts`) by **explicit precedence** (req 4): `locale` →
-   script → surname lexicon → orthographic signal. Ties between same-priority signals →
+4. **Order decision** (the `partition()` rule stack in `split.ts`) by **explicit precedence**
+   (req 4): `locale` → script → surname lexicon → orthographic signal. Ties between same-priority signals →
    `ambiguous` verdict, but a best-effort order is still chosen (step 5) so output is never
    withheld.
 5. **Partition tokens** honouring: surname particles bind to the family (`da Silva`,
@@ -206,9 +208,14 @@ interface ComposeResult {
 }
 ```
 
-- **Order resolution (req 2):** `opts.order` → `opts.locale` (same locale→order table as
+- **Order resolution (req 2):** `opts.order` → `opts.locale` (same `locale.ts` table as
   split) → infer from part shape via the shared lexicon (Han/CJK/Viet family token ⇒
-  family-first; Western given+family ⇒ given-first).
+  family-first; else given-first). An explicit `order`/`locale` is a **resolved** verdict;
+  an **inferred** direction is a guess, so the verdict is `ambiguous` (§8 — never present a
+  guess as resolved) even though the `fullName` is still assembled in the inferred direction.
+  This matters for surnames that collide across cultures (e.g. "Lee"/"Li"/"Kim" are both
+  Western and CJK): compose assembles family-first but flags it, rather than silently
+  claiming resolution.
 - **Ambiguous order — best-effort + flag, never bail (req 2):** when order cannot be
   resolved, compose **still assembles a `fullName`** using a documented best-effort order
   (given-first default) and returns `orderVerdict: 'ambiguous'` + `ambiguousReason`. A
@@ -275,10 +282,12 @@ westernised-CJK detection).
 Each carries its category so rules know *why* a token matched: `surname_particles` bind
 forward to the surname; `patronymic_markers` ⇒ `family: null` + preserve in `other`;
 `arabic_family` (nisba `al-`/`el-`) stays part of the family token — distinguished from
-`ibn`/`bin` patronymics by lexical rule, **not** a blanket `al-` rule; `two_surname_locales`
-keeps paternal+maternal together. Matching is case-insensitive with diacritics folded on the
-search key, accents retained in output. Lookups return a **classification**
-(`{ kind, origins, matched }`), never a number.
+`ibn`/`bin` patronymics by lexical rule, **not** a blanket `al-` rule. Paternal+maternal
+two-surname detection (no locale) keys off the **iberian surname lexicon** — the last two
+tokens both being known Iberian surnames — rather than `two_surname_locales`, which is a
+reserved hint for locale-supplied runs (not consumed in this cut). Matching is
+case-insensitive with diacritics folded on the search key, accents retained in output.
+Lookups return a **classification** (a boolean/category), never a number.
 
 **`given.western.json`** — western given set for **westernised-CJK detection only** (req 3):
 first token in this set + later token in a CJK surname lexicon ⇒ westernised-CJK
@@ -321,12 +330,13 @@ Explicit precedence, evidence → **categorical** verdict (no numbers):
    Arabic → patronymic/nisba rules.
 4. **Surname lexicon primary** (Latin) — first token a known surname & last not →
    `family_first`; converse → `given_first`; both/neither → fall through.
-5. **Orthographic / n-gram secondary signals** — **only for tokens not in the lexicon**:
-   pinyin onsets (`Hs-`/`X-`/`Q-`/`Zh-`, `Ts-`/`Ch-` Taiwanese) → Chinese prior; Vietnamese
-   diacritics (`ơ ư đ ế ộ`) → Vietnamese → family-first; Japanese romaji endings
-   (`-mura`/`-yama`/`-kawa`/`-ta`/`-ko`) → Japanese. **Signals propose candidates only** —
-   alone they leave the verdict `ambiguous`, never force a side, never a numeric vote. Every
-   heuristic needs positive and negative fixtures.
+5. **Orthographic / n-gram secondary signals** — **DEFERRED, not in this cut.** The lexicon +
+   script layers already clear the corpus (51/57), so the orthographic fallback for unknown
+   tokens (pinyin onsets `Hs-`/`X-`/`Q-`/`Zh-`; Vietnamese diacritics → family-first; Japanese
+   romaji endings) is not wired into `partition()` yet. When added it will **propose candidates
+   only** — alone leaving the verdict `ambiguous`, never forcing a side, never a numeric vote,
+   each heuristic with positive and negative fixtures. Tracked as a follow-up, not claimed as
+   implemented.
 6. **Westernised-CJK** — as §6.
 
 Rule conflicts resolve by the stated precedence (locale > script > surname lexicon >

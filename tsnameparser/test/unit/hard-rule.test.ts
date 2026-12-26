@@ -22,12 +22,18 @@ function walk(dir: string): string[] {
 }
 
 describe('hard rule: no numeric confidence anywhere', () => {
-  it('no result object exposes confidence/probability/score keys', () => {
-    const s = split('John Smith');
-    const c = compose({ given: 'John', family: 'Smith' }, { order: OrderVerdict.GivenFirst });
-    for (const obj of [s, c] as unknown as Array<Record<string, unknown>>) {
+  it('no result object (resolved or ambiguous, incl. candidates) exposes confidence/probability/score keys', () => {
+    const ambiguous = split('Zorbi Qlunk'); // flagged ambiguous, carries candidates
+    const objects: Array<Record<string, unknown>> = [
+      split('John Smith'),
+      ambiguous,
+      ...(ambiguous.candidates ?? []),
+      compose({ given: 'John', family: 'Smith' }, { order: OrderVerdict.GivenFirst }),
+      compose({ given: 'Alex', family: 'Lee' }), // inferred -> ambiguous
+    ] as unknown as Array<Record<string, unknown>>;
+    for (const obj of objects) {
       for (const k of Object.keys(obj)) {
-        expect(FORBIDDEN.test(k)).toBe(false);
+        expect(FORBIDDEN.test(k), `forbidden key "${k}"`).toBe(false);
       }
     }
   });

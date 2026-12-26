@@ -2,15 +2,14 @@ import { normalize } from './normalize';
 import { tokenize, joinRaw, type Token } from './tokenize';
 import { lexicon } from './lexicon/index';
 import { isAllHan, segmentHan } from './detect/script';
-import { OrderVerdict } from './enums';
+import { isFamilyFirstLocale } from './locale';
+import { NameSource, OrderVerdict } from './enums';
 import { NameParseError, type SplitOptions, type SplitResult } from './types';
 import type { Partition } from './rules/types';
 import { matchPatronymic } from './rules/patronymic';
 import { matchSurnameParticle, matchTwoSurname } from './rules/iberian';
 import { matchWesternisedCjk, matchCjkFamilyFirst, matchVietnamese } from './rules/cjk';
 import { defaultWestern } from './rules/western';
-
-const FAMILY_FIRST_LOCALES = new Set(['zh', 'ja', 'ko', 'vi', 'hu', 'zh-cn', 'zh-tw', 'ja-jp']);
 
 function stripAffixes(tokens: Token[]): { prefix: Token[]; core: Token[]; suffix: Token[] } {
   let start = 0;
@@ -47,7 +46,7 @@ function partition(core: Token[], locale: string | undefined): Partition {
   // Explicit family-first locale hint: surname is the first token (unless it is a
   // patronymic construction, handled below first).
   const localeFamilyFirst =
-    locale !== undefined && FAMILY_FIRST_LOCALES.has(locale.toLowerCase()) && !core.some((t) => lexicon.patronymicMarkers.has(t.key));
+    locale !== undefined && isFamilyFirstLocale(locale) && !core.some((t) => lexicon.patronymicMarkers.has(t.key));
 
   const rules: Array<Partition | null> = [
     matchPatronymic(core),
@@ -91,7 +90,7 @@ export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
     given: p.given,
     family: p.family,
     orderVerdict: p.orderVerdict,
-    nameSource: 'derived',
+    nameSource: NameSource.Derived,
   };
   if (p.middle) result.middle = p.middle;
   if (prefix.length > 0) result.prefix = joinRaw(prefix);

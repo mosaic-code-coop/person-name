@@ -36,6 +36,19 @@ describe('compose', () => {
     expect(r.fullName).toBe('Alex Sakamoto');
   });
 
+  it('flags an INFERRED order as ambiguous, never resolved (Western surname colliding with the CJK lexicon)', () => {
+    const r = compose({ given: 'David', family: 'Lee' }); // "Lee" is in the CJK lexicon; no order/locale given
+    expect(r.orderVerdict).toBe(OrderVerdict.Ambiguous);
+    expect(r.ambiguousReason).toBeTruthy();
+  });
+
+  it('treats an explicit order/locale as resolved (not a guess)', () => {
+    expect(compose({ given: 'David', family: 'Lee' }, { order: OrderVerdict.GivenFirst }).orderVerdict).toBe(
+      OrderVerdict.GivenFirst
+    );
+    expect(compose({ given: 'Jinping', family: 'Xi' }, { locale: 'zh' }).orderVerdict).toBe(OrderVerdict.FamilyFirst);
+  });
+
   it('does NOT seed preferredName by default', () => {
     const r = compose({ given: 'Nguyễn Văn An', family: 'Nguyễn' });
     expect(r.preferredName).toBeUndefined();
