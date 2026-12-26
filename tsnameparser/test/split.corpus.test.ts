@@ -66,10 +66,6 @@ describe('split corpus scoring (no locale hints)', () => {
     expect(buckets.correct).toBeGreaterThanOrEqual(25);
   });
 
-  it('the three buckets partition the corpus exactly (no case double-counted or dropped)', () => {
-    expect(buckets.correct + buckets.wrong + buckets.ambiguous).toBe(cases.length);
-  });
-
   it('every parseable case lands in exactly one bucket (no bail / withheld output)', () => {
     for (const c of cases) {
       const parsed = split(c.input);

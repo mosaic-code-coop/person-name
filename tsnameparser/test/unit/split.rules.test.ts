@@ -228,6 +228,53 @@ describe('split rules', () => {
     expect(cpa.family).toBe('Doe');
   });
 
+  it('reorders "Family, Given" with a MULTI-token family (regression)', () => {
+    const berg = split('van der Berg, Jan');
+    expect(berg.given).toBe('Jan');
+    expect(berg.family).toBe('van der Berg');
+    const gm = split('García Márquez, Gabriel');
+    expect(gm.given).toBe('Gabriel');
+    expect(gm.family).toBe('García Márquez');
+    const silva = split('da Silva, José');
+    expect(silva.given).toBe('José');
+    expect(silva.family).toBe('da Silva');
+    // No lexicon-recognised particle/surname: the comma boundary must still be honoured
+    // literally — the whole pre-comma segment is the family, not truncated to its last token.
+    const rossi = split('Rossi Bianchi, Marco');
+    expect(rossi.given).toBe('Marco');
+    expect(rossi.family).toBe('Rossi Bianchi');
+    expect(rossi.middle).toBeUndefined();
+  });
+
+  it('reorders "Family, Given, Suffix" keeping the suffix out of the given (regression)', () => {
+    const r = split('Smith, John, Jr.');
+    expect(r.given).toBe('John');
+    expect(r.family).toBe('Smith');
+    expect(r.suffix).toBe('Jr.');
+    const r2 = split('Smith Jr., John');
+    expect(r2.given).toBe('John');
+    expect(r2.family).toBe('Smith');
+    expect(r2.suffix).toBe('Jr.');
+  });
+
+  it('does NOT strip a bare post-nominal credential that is also a real surname (regression)', () => {
+    const mba = split('Léon Mba');
+    expect(mba.given).toBe('Léon');
+    expect(mba.family).toBe('Mba');
+    expect(mba.suffix).toBeUndefined();
+    const rn = split('Jane Rn');
+    expect(rn.given).toBe('Jane');
+    expect(rn.family).toBe('Rn');
+    expect(rn.suffix).toBeUndefined();
+  });
+
+  it('binds a bare lowercase leading particle (van Gogh) without nulling a real given (regression)', () => {
+    for (const input of ['van Gogh', 'de Souza', 'von Trapp']) {
+      const r = split(input);
+      expect(r.family, `${input} family`).toBe(input);
+    }
+  });
+
   it('segments a two-syllable compound Korean surname', () => {
     const r = split('남궁민수');
     expect(r.family).toBe('남궁');

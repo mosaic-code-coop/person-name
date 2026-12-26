@@ -1,6 +1,6 @@
 import { lexicon } from './lexicon/index.js';
 import { foldKey } from './normalize.js';
-import { isAllHan, isAllHangul, isSpacelessScriptChar } from './detect/script.js';
+import { isAllHan, isAllHangul, isSpacelessScriptChar, isNativeSurname } from './detect/script.js';
 import { isCollidingRomanized } from './collision.js';
 import { isFamilyFirstLocale, baseLang } from './locale.js';
 import { NameSource, OrderVerdict } from './enums.js';
@@ -17,11 +17,17 @@ function str(value: unknown, field: string): string {
   return value.trim();
 }
 
+/** Join parts with a single space, skipping blanks. */
+function spaceJoin(parts: string[]): string {
+  return parts.filter((s) => s.trim() !== '').join(' ');
+}
+
 /**
- * Join segments with a single space, except between two adjacent native-script segments
- * (Han or Hangul) which are written with no separating space — so "김" + "민준" → "김민준".
+ * Join the name core, glueing adjacent native-script segments (Han or Hangul) with no space —
+ * "김" + "민준" → "김민준" — and space-separating everything else. Used ONLY for a native
+ * family-first core; prefix/suffix/other are space-joined around it by the caller.
  */
-function joinSegments(segments: string[]): string {
+function joinSpaceless(segments: string[]): string {
   const parts = segments.filter((s) => s.trim() !== '');
   let out = '';
   for (let i = 0; i < parts.length; i++) {
@@ -43,21 +49,29 @@ function firstTokenKey(family: string): string {
 }
 
 /**
- * Does the family token look family-first? Native CJK/Hangul script always does. A romanised
- * East-Asian/Vietnamese surname does too — EXCEPT the collision-prone ones (Lee/Kim/Le/…)
- * that also read as Western names: those must not make compose silently assume family-first
- * ("John"/"Lee" → "John Lee", flagged, not "Lee John"). Mirrors split's collision guard.
+ * Does the family token look family-first? A native CJK/Hangul string does ONLY when the
+ * WHOLE family is a known surname (see isNativeSurname) — "조던" (Jordan) must not glue or
+ * reorder. A romanised East-Asian/Vietnamese surname does too — EXCEPT the collision-prone
+ * ones (Lee/Kim/Le/…) that also read as Western names: those must not make compose silently
+ * assume family-first ("John"/"Lee" → "John Lee", flagged, not "Lee John"). Mirrors split's
+ * collision guard.
  */
 function familyLooksFamilyFirst(family: string): boolean {
-  if (isAllHan(family) || isAllHangul(family)) return true;
+  if (isAllHan(family) || isAllHangul(family)) return isNativeSurname(family);
   const key = firstTokenKey(family);
   if (isCollidingRomanized(key)) return false;
   return lexicon.eastAsianSurnameRomanized.has(key) || lexicon.viSurnames.has(key);
 }
 
-/** Does the family token look Vietnamese (for preferredName seeding of the last given token)? */
+/**
+ * Does the family token look Vietnamese (for preferredName seeding of the last given token)?
+ * Collision-prone forms (Do/Le/Ho) are excluded — they also read as Western names, so they
+ * must seed the SAME way the given-first assembly renders them (first token), not vi-style.
+ */
 function familyLooksVietnamese(family: string): boolean {
-  return lexicon.viSurnames.has(firstTokenKey(family));
+  const key = firstTokenKey(family);
+  if (isCollidingRomanized(key)) return false;
+  return lexicon.viSurnames.has(key);
 }
 
 type Assembly = 'given-first' | 'family-first';
@@ -109,10 +123,10 @@ export function compose(input: ComposeInput, opts: ComposeOptions = {}): Compose
   if (input === null || typeof input !== 'object') {
     throw new NameParseError('compose() requires a parts object');
   }
-  if (opts !== undefined && (opts === null || typeof opts !== 'object')) {
+  // `opts` defaults to {} for a missing argument; reject a null / non-object argument.
+  if (opts === null || typeof opts !== 'object') {
     throw new NameParseError('compose() options must be an object');
   }
-  const options: ComposeOptions = opts ?? {};
 
   const given = str(input.given, 'given');
   const family = str(input.family, 'family');
@@ -127,15 +141,17 @@ export function compose(input: ComposeInput, opts: ComposeOptions = {}): Compose
     throw new NameParseError('compose() requires at least one displayable component');
   }
 
-  const { assembly, verdict, locale } = resolveOrder(family, options);
+  const { assembly, verdict, locale } = resolveOrder(family, opts);
 
-  const segments =
-    assembly === 'family-first'
-      ? [prefix, family, middle, given, other, suffix]
-      : [prefix, given, middle, family, other, suffix];
+  // The name core (family/given in assembly order). A space-less join applies ONLY to a
+  // native family-first name whose family is a known surname; prefix/other/suffix are always
+  // space-separated around it, so a native title ("박사") never glues onto the name.
+  const nameParts = assembly === 'family-first' ? [family, middle, given] : [given, middle, family];
+  const spaceless = assembly === 'family-first' && isNativeSurname(family);
+  const core = spaceless ? joinSpaceless(nameParts) : spaceJoin(nameParts);
 
   const result: ComposeResult = {
-    fullName: joinSegments(segments),
+    fullName: spaceJoin([prefix, core, other, suffix]),
     orderVerdict: verdict,
     nameSource: NameSource.Derived,
   };
@@ -144,7 +160,7 @@ export function compose(input: ComposeInput, opts: ComposeOptions = {}): Compose
     result.ambiguousReason = `order not resolved from parts/locale; assembled ${assembly} as a flagged best-effort guess`;
   }
 
-  if (options.alwaysGuess === true) {
+  if (opts.alwaysGuess === true) {
     const seeded = seedPreferred(given, locale);
     if (seeded !== undefined) result.preferredName = seeded;
   }

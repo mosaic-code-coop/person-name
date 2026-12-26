@@ -31,7 +31,7 @@ sources only:
 | `surnames.iberian.json` | INE (Spain) + Portuguese government surname-frequency lists | confirm redistribution terms |
 | `given.western.json` | SSA given-name frequency data (public domain) | public domain |
 | `particles.json` | hand-curated from naming-convention references; tagged by behaviour | n/a (facts) |
-| `honorifics.json` | hand-curated | n/a (facts) |
+| `honorifics.json` | hand-curated — honorifics, suffixes, and post-nominal credentials | n/a (facts) |
 
 **Not a confidence score:** no file stores a frequency/probability that the engine reads as
 a signal. If a rank is ever added it is curation metadata only and must be explicitly labelled

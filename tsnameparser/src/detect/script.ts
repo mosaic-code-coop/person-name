@@ -66,3 +66,15 @@ export function segmentHan(token: string): { family: string; given: string } | n
 export function segmentHangul(token: string): { family: string; given: string } | null {
   return segmentSpaceless(token, lexicon.hangul2, lexicon.hangul1);
 }
+
+/**
+ * Is the WHOLE native-script string itself a known surname — a single-character surname
+ * (han1/hangul1) or a registered compound (han2/hangul2)? Distinct from segmentHan/Hangul,
+ * which peel a surname PREFIX off a longer name; this requires the entire string to be the
+ * surname (so "조던", Jordan, which merely starts with the surname 조, is not a match).
+ */
+export function isNativeSurname(s: string): boolean {
+  if (isAllHan(s)) return lexicon.han1.has(s) || lexicon.han2.has(s);
+  if (isAllHangul(s)) return lexicon.hangul1.has(s) || lexicon.hangul2.has(s);
+  return false;
+}

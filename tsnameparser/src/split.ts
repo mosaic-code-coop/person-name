@@ -16,42 +16,81 @@ import {
 } from './rules/cjk.js';
 import { defaultWestern } from './rules/western.js';
 
+/** A comma segment's words are all peelable here: generational suffixes OR (comma-only) credentials. */
+function isAllCommaSuffix(seg: string): boolean {
+  return seg.split(' ').every((w) => {
+    const k = foldKey(w);
+    return lexicon.suffixes.has(k) || lexicon.credentials.has(k);
+  });
+}
+
+/** An explicit "Family, Given" comma form: the boundary is given by the comma, not inferred. */
+interface CommaForm {
+  /** Reordered name to feed the main pipeline (empty when `forced` carries the whole split). */
+  text: string;
+  /** Suffix/credential tokens peeled from comma segments, appended to the result's suffix. */
+  commaSuffix: string;
+  /** A resolved split carried straight through, bypassing order inference. */
+  forced: { given: string; family: string; prefix: string } | null;
+}
+
+const collapseSpaces = (xs: string[]): string => xs.join(' ').replace(/\s+/g, ' ').trim();
+
 /**
- * Normalise comma forms into a plain "given … family" string so the main pipeline never
- * sees punctuation. Two supported shapes:
- *  - "Family, Given" — exactly one comma, a single-token family first, a non-suffix given
- *    after → reordered to "Given Family" ("Smith, John", "Dr. Smith, John").
- *  - "Given Family, Suffix" — trailing segments that are known suffixes/post-nominal
- *    credentials ("John Smith, Jr.", "John Smith, MBA") → appended for stripAffixes to peel.
- * An unknown trailing comma-segment is NOT turned into a given name; it is appended to the
- * name as-is. Never leaks a comma into the result.
+ * Normalise comma forms. Two shapes:
+ *  - "Family, Given" (one non-suffix segment after the comma) → RESOLVED directly: the WHOLE
+ *    pre-comma segment is the family and the post-comma segment the given, regardless of token
+ *    count ("Smith, John", "van der Berg, Jan", "García Márquez, Gabriel", "Rossi Bianchi,
+ *    Marco", "Smith, John, Jr."). Returned as `forced` so no heuristic can re-truncate the
+ *    family. Leading honorifics become the prefix; trailing suffix/credential segments the suffix.
+ *  - "Given Family, Suffix" (only suffix/credential segments after the comma) → the pre-comma
+ *    name is reordered into `text` for the pipeline, the suffixes peeled into `commaSuffix`.
+ * Post-nominal credentials (MBA/RN/…) are peeled ONLY here, in comma context — never from a
+ * bare token (so "Léon Mba" keeps Mba as the family). Never leaks a comma into the result.
  */
-function reorderCommas(normalized: string): string {
-  if (!normalized.includes(',')) return normalized;
+function reorderCommas(normalized: string): CommaForm {
+  if (!normalized.includes(',')) return { text: normalized, commaSuffix: '', forced: null };
   const segs = normalized
     .split(',')
     .map((s) => s.trim())
     .filter((s) => s !== '');
-  if (segs.length <= 1) return segs[0] ?? '';
+  if (segs.length <= 1) return { text: segs[0] ?? '', commaSuffix: '', forced: null };
   const [main, ...rest] = segs as [string, ...string[]];
-  const isAllSuffix = (seg: string): boolean =>
-    seg.split(' ').every((w) => lexicon.suffixes.has(foldKey(w)));
-  // Honorifics leading the main segment stay at the very front so stripAffixes still sees
-  // them ("Dr. Smith, John" → "Dr. John Smith", not "John Dr. Smith").
+  // Honorifics leading the main segment become the prefix ("Dr. Smith, John" → prefix "Dr.").
   const mainTokens = main.split(' ');
   let h = 0;
   while (h < mainTokens.length - 1 && lexicon.honorifics.has(foldKey(mainTokens[h]!))) h++;
   const leadHonorifics = mainTokens.slice(0, h);
   const mainCore = mainTokens.slice(h);
+  // Peel trailing suffix/credential tokens off the pre-comma segment ("Smith Jr., John").
+  const mainSuffix: string[] = [];
+  while (mainCore.length > 1 && isAllCommaSuffix(mainCore[mainCore.length - 1]!)) {
+    mainSuffix.unshift(mainCore.pop()!);
+  }
   const suffixSegs: string[] = [];
   const nonSuffixSegs: string[] = [];
-  for (const seg of rest) (isAllSuffix(seg) ? suffixSegs : nonSuffixSegs).push(seg);
-  // "Family, Given": one comma, a bare single-token family, a single non-suffix remainder.
-  const familyGiven = segs.length === 2 && nonSuffixSegs.length === 1 && mainCore.length === 1;
-  const ordered = familyGiven
-    ? [...leadHonorifics, ...nonSuffixSegs, ...mainCore, ...suffixSegs]
-    : [...leadHonorifics, ...mainCore, ...nonSuffixSegs, ...suffixSegs];
-  return ordered.join(' ').replace(/\s+/g, ' ').trim();
+  for (const seg of rest) (isAllCommaSuffix(seg) ? suffixSegs : nonSuffixSegs).push(seg);
+  const commaSuffix = collapseSpaces([...mainSuffix, ...suffixSegs]);
+  // "Family, Given": exactly one non-suffix segment after the comma. The comma resolves the
+  // boundary, so carry it through verbatim rather than reordering + re-inferring.
+  if (nonSuffixSegs.length === 1) {
+    return {
+      text: '',
+      commaSuffix,
+      forced: {
+        given: nonSuffixSegs[0]!,
+        family: collapseSpaces(mainCore),
+        prefix: collapseSpaces(leadHonorifics),
+      },
+    };
+  }
+  // Otherwise (suffix-only, or a degenerate multi-segment form): reorder into one string and
+  // let the main pipeline read it.
+  return {
+    text: collapseSpaces([...leadHonorifics, ...mainCore, ...nonSuffixSegs]),
+    commaSuffix,
+    forced: null,
+  };
 }
 
 function stripAffixes(tokens: Token[]): { prefix: Token[]; core: Token[]; suffix: Token[] } {
@@ -147,12 +186,28 @@ export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
   if (typeof fullName !== 'string') {
     throw new NameParseError('split() requires a string');
   }
-  const normalized = reorderCommas(normalize(fullName));
-  if (normalized === '') {
+  const { text, commaSuffix, forced } = reorderCommas(normalize(fullName));
+
+  // "Family, Given" comma form: the comma resolves the boundary, so emit it directly without
+  // running order inference (which would truncate an unrecognised multi-token family).
+  if (forced) {
+    const result: SplitResult = {
+      given: forced.given,
+      family: forced.family,
+      orderVerdict: OrderVerdict.GivenFirst,
+      nameSource: NameSource.Derived,
+    };
+    if (forced.prefix !== '') result.prefix = forced.prefix;
+    if (commaSuffix !== '') result.suffix = commaSuffix;
+    if (opts.locale !== undefined) result.localeUsed = opts.locale;
+    return result;
+  }
+
+  if (text === '') {
     throw new NameParseError('split() requires a non-empty name');
   }
 
-  const tokens = tokenize(normalized);
+  const tokens = tokenize(text);
   const { prefix, core, suffix } = stripAffixes(tokens);
   const p = partition(core, opts.locale);
 
@@ -164,7 +219,9 @@ export function split(fullName: string, opts: SplitOptions = {}): SplitResult {
   };
   if (p.middle) result.middle = p.middle;
   if (prefix.length > 0) result.prefix = joinRaw(prefix);
-  if (suffix.length > 0) result.suffix = joinRaw(suffix);
+  // Suffixes from the bare token stream (stripAffixes) plus any peeled from a comma segment.
+  const suffixStr = [suffix.length > 0 ? joinRaw(suffix) : '', commaSuffix].filter((s) => s !== '').join(' ');
+  if (suffixStr !== '') result.suffix = suffixStr;
   if (p.other) result.other = p.other;
   if (opts.locale !== undefined) result.localeUsed = opts.locale;
 

@@ -38,7 +38,11 @@ export interface Lexicon {
   surnameParticles: ReadonlySet<string>;
   patronymicMarkers: ReadonlySet<string>;
   honorifics: ReadonlySet<string>;
+  /** Generational/academic suffixes safe to peel from a bare token ("Jr.", "III", "PhD"). */
   suffixes: ReadonlySet<string>;
+  /** Post-nominal credentials ("MBA", "RN", …) — only peeled after a comma, never bare, as
+   * many are also real surnames ("Mba", "Rn"). */
+  credentials: ReadonlySet<string>;
 }
 
 const set = (xs: readonly string[]): ReadonlySet<string> => new Set(xs.map(foldKey));
@@ -76,4 +80,5 @@ export const lexicon: Lexicon = {
   patronymicMarkers: set(particles.patronymic_markers),
   honorifics: set(honorifics.honorifics),
   suffixes: set(honorifics.suffixes),
+  credentials: set(honorifics.credentials),
 };

@@ -1,7 +1,7 @@
 import { lexicon } from '../lexicon/index.js';
 import { joinRaw, hasNonAscii, type Token } from '../tokenize.js';
-import { isAllHan, isAllHangul } from '../detect/script.js';
-import { isCollidingRomanized } from '../collision.js';
+import { isNativeSurname } from '../detect/script.js';
+import { isCollidingRomanized, VI_COLLIDING } from '../collision.js';
 import { OrderVerdict } from '../enums.js';
 import type { Partition } from './types.js';
 
@@ -34,7 +34,7 @@ export function matchWesternisedCjk(tokens: Token[]): Partition | null {
 /**
  * CJK / Japanese / Korean family-first (romanised). Resolved as family-first ONLY when the
  * first token is a known East-Asian surname, the last token is NOT itself any known surname
- * (DESIGN §7.4), AND the first token is not a collision surname. A collision surname with an
+ * (DESIGN §7), AND the first token is not a collision surname. A collision surname with an
  * unknown partner (e.g. "Tan France") returns a FLAGGED ambiguous partition here; one whose
  * last token is itself a known surname (e.g. "Lee Smith") returns null and falls through to
  * the default-Western given-first reading. Either way it never silently flips.
@@ -60,20 +60,13 @@ export function matchCjkFamilyFirst(tokens: Token[]): Partition | null {
 }
 
 /**
- * Short ASCII Vietnamese surnames that also read as ordinary English/Dutch words, so a bare
- * match on one is not enough to resolve order without further evidence. (See the cross-ref
- * note in collision.ts: le/do/ho also appear there.)
- */
-const VI_COLLIDING: ReadonlySet<string> = new Set(['le', 'do', 'ho', 'vu', 'vo', 'ngo']);
-
-/**
  * Vietnamese family-first: family is the first token; a Vietnamese middle marker
  * (Văn/Thị, and the unaccented Van/Thi) after it is the middle; the remainder is the given.
  *
  * Resolved when the surname is a distinctive Vietnamese surname (Nguyen, Pham, Tran, …) —
  * even unaccented — OR carries Vietnamese diacritics OR a middle marker is present. The short
- * ASCII forms in VI_COLLIDING above are held back unless they carry diacritics or a middle
- * marker is present ("Le Van Thanh"). A Vietnamese context here also pre-empts the
+ * ASCII forms in VI_COLLIDING (collision.ts) are held back unless they carry diacritics or a
+ * middle marker is present ("Le Van Thanh"). A Vietnamese context here also pre-empts the
  * Dutch-particle reading of "van" downstream.
  */
 export function matchVietnamese(tokens: Token[]): Partition | null {
@@ -112,9 +105,8 @@ export function matchVietnamese(tokens: Token[]): Partition | null {
 export function matchNativeScript(tokens: Token[]): Partition | null {
   if (tokens.length < 2) return null;
   const first = tokens[0]!;
-  const isHanSurname = isAllHan(first.raw) && (lexicon.han1.has(first.raw) || lexicon.han2.has(first.raw));
-  const isHangulSurname = isAllHangul(first.raw) && (lexicon.hangul1.has(first.raw) || lexicon.hangul2.has(first.raw));
-  if (!isHanSurname && !isHangulSurname) return null;
+  // The first token must itself be a known native-script surname (not just start with one).
+  if (!isNativeSurname(first.raw)) return null;
   return {
     given: joinRaw(tokens.slice(1)),
     family: first.raw,

@@ -85,6 +85,27 @@ describe('compose', () => {
     expect(explicit.fullName).toBe('김민준');
   });
 
+  it('does NOT reorder/glue an all-Hangul family that is not a known surname (regression)', () => {
+    // 조던 (Jordan) is all-Hangul but not a Korean surname; must stay given-first, space-kept.
+    const r = compose({ given: '마이클', family: '조던' });
+    expect(r.fullName).toBe('마이클 조던');
+    const kr = compose({ given: '민준', family: '김' }); // 김 IS a surname → glued family-first
+    expect(kr.fullName).toBe('김민준');
+  });
+
+  it('does not glue a native title/prefix onto a native family-first name (regression)', () => {
+    const r = compose({ given: '민준', family: '김', prefix: '박사' });
+    expect(r.fullName).toBe('박사 김민준');
+  });
+
+  it('seeds preferredName consistently with given-first assembly for a VN-colliding family (regression)', () => {
+    // "Do" collides with a Western name, so compose assembles given-first — preferredName must
+    // match that (first token "Mary"), not the vi last-token "Jane".
+    const r = compose({ given: 'Mary Jane', family: 'Do' }, { alwaysGuess: true });
+    expect(r.fullName).toBe('Mary Jane Do');
+    expect(r.preferredName).toBe('Mary');
+  });
+
   it('throws NameParseError on a non-object options argument', () => {
     expect(() => compose({ given: 'John', family: 'Smith' }, null as never)).toThrow(NameParseError);
     expect(() => compose({ given: 'John' }, 'en' as never)).toThrow(NameParseError);

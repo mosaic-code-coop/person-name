@@ -162,7 +162,11 @@ Pipeline (deterministic, pure, no fabrication):
 2. **Strip honorifics/suffixes** (req 4) — longest-match leading honorific stack → `prefix`;
    trailing suffix → `suffix`. Lexicon-driven, case-insensitive, multi-token (`Prof. Sir`,
    `Lt. Col.`, `Rev. Dr.`). Done first so it doesn't skew order detection. Unknown affix-like
-   tokens stay core tokens (may trigger ambiguity), not discarded.
+   tokens stay core tokens (may trigger ambiguity), not discarded. Only generational/academic
+   suffixes (`Jr.`, `III`, `PhD`) are peeled from a **bare** token; post-nominal credentials
+   (`MBA`, `RN`, …) are peeled **only after a comma**, since many double as real surnames
+   (`Léon Mba`, `Jane Rn` keep the surname). A comma form reorders `Family, Given` (the whole
+   pre-comma segment is the family, any token count) and peels trailing credential segments.
 3. **Script-detect per token** (req 4) — Han/kana/Hangul/Arabic/Latin via Unicode property
    ranges. Native CJK/Hangul → strong `family_first` prior and triggers **segmentation** of
    space-less Han (`习近平` → surname-lexicon longest-match `习` | remainder `近平`) — the gap
@@ -238,9 +242,12 @@ interface ComposeResult {
   splits or reorders internal tokens (`van der`, `García Márquez` stay intact). Particles
   already inside stored `family`/`given` are preserved, not re-derived.
 - **Mononym-safe (req 2):** assemble present segments in selected order, single-space
-  separated: `[prefix, given, middle, family, other, suffix].filter(Boolean).join(' ')`.
-  `family` null/empty ⇒ no family segment and **no trailing/leading space**. For Vietnamese
-  family-first, `middle` sits between family and given.
+  separated (`[prefix, core, other, suffix]`, blanks dropped). `family` null/empty ⇒ no family
+  segment and **no trailing/leading space**. For Vietnamese family-first, `middle` sits between
+  family and given. The name `core` (family + given) is joined with **no space ONLY** when it is
+  a native family-first name whose family is a known Han/Hangul surname (`김`+`민준` → `김민준`);
+  a non-surname native string (`마이클`/`조던`, Michael Jordan) stays given-first and
+  space-joined, and a native title/prefix (`박사`) is never glued onto the name.
 - **preferredName — locale-aware seeding behind a flag (decision, req 2):** `preferredName`
   is the *culturally most appropriate form of address* for the given/inferred locale — not
   blindly `given`. A locale registry defines, per tradition, which component that is
@@ -305,7 +312,9 @@ first token in this set + later token in a CJK surname lexicon ⇒ westernised-C
 is **supporting evidence only** — it must not override an explicit family-first source order.
 
 **`honorifics.json`** — honorific tokens (`Dr.`, `Prof.`, `Sir`, `Rev.`, `Lt. Col.`,
-`Mr./Ms./Mrs.`) + suffixes (`Jr.`, `Sr.`, `II`–`IV`, `PhD`, `Esq.`), supporting stacked forms.
+`Mr./Ms./Mrs.`); generational/academic `suffixes` (`Jr.`, `Sr.`, `II`–`IV`, `PhD`, `Esq.`),
+peelable from a bare token; and post-nominal `credentials` (`MBA`, `CPA`, `RN`, …), peeled
+only after a comma (many double as real surnames). Supports stacked forms.
 
 **Sourcing & maintenance (req 3):**
 - Seed canary entries from the corpus's own expected splits, then **redistributable,
