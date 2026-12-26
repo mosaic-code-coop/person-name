@@ -125,8 +125,10 @@ describe('split rules', () => {
     }
   });
 
-  it('flags the Portuguese devotional-given particle case as ambiguous, not resolved-wrong', () => {
-    const r = split('Maria do Carmo Fernandes');
+  it('flags an UNKNOWN devotional-given particle case as ambiguous, not resolved-wrong', () => {
+    // "do Rosário" is not in the compound-given lexicon, so the particle path still can't tell
+    // "Maria do Rosário | Fernandes" from "Maria | do Rosário Fernandes" — flagged, not guessed.
+    const r = split('Maria do Rosário Fernandes');
     expect(r.orderVerdict).toBe(OrderVerdict.Ambiguous);
   });
 
@@ -357,5 +359,43 @@ describe('split rules', () => {
     const r = split('Abdul Khan'); // Khan is a surname, not an attribute → Western default
     expect(r.given).toBe('Abdul');
     expect(r.family).toBe('Khan');
+  });
+
+  it('resolves a regnal name with a trailing Roman numeral (given + ordinal, no surname)', () => {
+    const r = split('Henry VIII');
+    expect(r.given).toBe('Henry');
+    expect(r.family).toBeNull();
+    expect(r.suffix).toBe('VIII');
+    expect(r.orderVerdict).toBe(OrderVerdict.GivenFirst);
+  });
+
+  it('keeps a generational Roman-numeral suffix after a real surname', () => {
+    const r = split('John Smith III'); // III is a suffix, Smith stays the family
+    expect(r.given).toBe('John');
+    expect(r.family).toBe('Smith');
+    expect(r.suffix).toBe('III');
+  });
+
+  it('binds a compound given so a double-given + double-surname splits correctly', () => {
+    const r = split('José Luis Rodríguez Zapatero');
+    expect(r.given).toBe('José Luis');
+    expect(r.family).toBe('Rodríguez Zapatero');
+    expect(r.orderVerdict).toBe(OrderVerdict.GivenFirst);
+  });
+
+  it('binds a Portuguese devotional compound given over the surname-particle path', () => {
+    const r = split('Maria do Carmo Fernandes');
+    expect(r.given).toBe('Maria do Carmo');
+    expect(r.family).toBe('Fernandes');
+  });
+
+  it('resolves an Arabic-script nisba surname (yaa suffix) but leaves an epithet ambiguous', () => {
+    const nisba = split('محمد الفارسي'); // al-Fārisī → surname
+    expect(nisba.given).toBe('محمد');
+    expect(nisba.family).toBe('الفارسي');
+    expect(nisba.orderVerdict).toBe(OrderVerdict.GivenFirst);
+
+    const epithet = split('فاطمة الزهراء'); // al-Zahrāʾ → NOT a nisba; honestly ambiguous, not wrong
+    expect(epithet.orderVerdict).toBe(OrderVerdict.Ambiguous);
   });
 });

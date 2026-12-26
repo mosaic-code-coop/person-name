@@ -7,8 +7,13 @@ import { NameSource, OrderVerdict } from './enums.js';
 import { NameParseError, type SplitOptions, type SplitResult } from './types.js';
 import type { Partition } from './rules/types.js';
 import { matchPatronymic } from './rules/patronymic.js';
-import { matchTheophoricGiven } from './rules/arabic.js';
-import { matchSurnameParticle, matchTwoSurname, matchIberianConjunction } from './rules/iberian.js';
+import { matchTheophoricGiven, matchArabicNisba } from './rules/arabic.js';
+import {
+  matchCompoundGiven,
+  matchSurnameParticle,
+  matchTwoSurname,
+  matchIberianConjunction,
+} from './rules/iberian.js';
 import {
   matchWesternisedCjk,
   matchCjkFamilyFirst,
@@ -127,11 +132,25 @@ function reorderCommas(normalized: string): CommaForm {
   return { ...base, text: collapseSpaces([...leadHonorifics, ...mainCore]), commaSuffix };
 }
 
+/** A valid Roman-numeral body (ii, iii, iv, vi … xiv …), case-folded. */
+const ROMAN_NUMERAL = /^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;
+
+/**
+ * A trailing regnal/generational ordinal: a short (ii/iii/iv/v) suffix already in the lexicon,
+ * OR a longer Roman numeral written in uppercase ("VIII", "XIV"). The uppercase + length≥2 gate
+ * keeps it off single-letter initials ("Harry S") and lowercase words that happen to be valid
+ * numerals.
+ */
+function isTrailingOrdinal(t: Token): boolean {
+  if (lexicon.suffixes.has(t.key)) return true;
+  return /^[IVXLCDM]{2,}$/.test(t.raw) && ROMAN_NUMERAL.test(t.key);
+}
+
 function stripAffixes(tokens: Token[]): { prefix: Token[]; core: Token[]; suffix: Token[] } {
   let start = 0;
   let end = tokens.length;
   while (end - start > 1 && lexicon.honorifics.has(tokens[start]!.key)) start++;
-  while (end - start > 1 && lexicon.suffixes.has(tokens[end - 1]!.key)) end--;
+  while (end - start > 1 && isTrailingOrdinal(tokens[end - 1]!)) end--;
   return { prefix: tokens.slice(0, start), core: tokens.slice(start, end), suffix: tokens.slice(end) };
 }
 
@@ -172,6 +191,8 @@ function partition(core: Token[], locale: string | undefined): Partition {
   if (pat) return pat;
   const theo = matchTheophoricGiven(core);
   if (theo) return theo;
+  const nisba = matchArabicNisba(core);
+  if (nisba) return nisba;
   const native = matchNativeScript(core);
   if (native) return native;
 
@@ -199,6 +220,8 @@ function partition(core: Token[], locale: string | undefined): Partition {
     // a LOWERCASE nobiliary particle attached to the surname ("Juan de la Cruz"), but a
     // CAPITALISED mid token ("Van" in "Nguyen Van An") is a given/middle name under an explicit
     // given-first locale, not a Dutch particle — don't let the particle rule flip it.
+    const cg = matchCompoundGiven(core);
+    if (cg) return cg;
     const pIdx = core.findIndex((t) => lexicon.surnameParticles.has(t.key));
     if (pIdx >= 0 && startsLowercase(core[pIdx]!.raw)) {
       const sp = matchSurnameParticle(core);
@@ -213,6 +236,7 @@ function partition(core: Token[], locale: string | undefined): Partition {
 
   // No locale hint: lexicon-driven rule stack.
   const rules: Array<Partition | null> = [
+    matchCompoundGiven(core),
     matchWesternisedCjk(core),
     matchVietnamese(core),
     matchCjkFamilyFirst(core),

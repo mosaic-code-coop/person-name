@@ -15,6 +15,34 @@ const LEADING_BIND_PARTICLES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Conventional multi-token given name: the leading tokens match a known compound given
+ * ("José Luis", "María del Carmen", "Maria do Carmo"). Binding them as one given is what lets a
+ * 4-token "Given Given Surname Surname" ("José Luis Rodríguez Zapatero") split correctly, and
+ * keeps a devotional compound ("Maria do Carmo Fernandes") off the surname-particle path. The
+ * matched run is the given; the remaining tokens are the family (null when none). Longest match
+ * wins; lexicon-gated, so unknown leading pairs are untouched.
+ */
+export function matchCompoundGiven(tokens: Token[]): Partition | null {
+  const max = Math.min(3, tokens.length);
+  for (let k = max; k >= 2; k--) {
+    const key = tokens
+      .slice(0, k)
+      .map((t) => t.key)
+      .join(' ');
+    if (!lexicon.compoundGiven.has(key)) continue;
+    const given = joinRaw(tokens.slice(0, k));
+    const rest = tokens.slice(k);
+    return {
+      given,
+      family: rest.length > 0 ? joinRaw(rest) : null,
+      orderVerdict: OrderVerdict.GivenFirst,
+      reason: `compound given name "${given}"`,
+    };
+  }
+  return null;
+}
+
+/**
  * Surname particle (Iberian de/da/dos, Dutch van der, …). Everything from the first
  * particle to the end of the string is the family, binding the particle(s) to the surname
  * that follows — even when that surname is not in the lexicon. Tokens before the particle

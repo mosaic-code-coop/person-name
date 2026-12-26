@@ -14,6 +14,7 @@ import givenWestern from './data/given.western.json' with { type: 'json' };
 import particles from './data/particles.json' with { type: 'json' };
 import honorifics from './data/honorifics.json' with { type: 'json' };
 import theophoric from './data/theophoric.json' with { type: 'json' };
+import compoundGivenData from './data/compound-given.json' with { type: 'json' };
 
 export interface Lexicon {
   cjkRomanized: ReadonlySet<string>;
@@ -40,6 +41,8 @@ export interface Lexicon {
   abdPrefixes: ReadonlySet<string>;
   /** Divine attributes that follow the Abd element in a compound given ("Rahman", "Aziz", …). */
   divineAttributes: ReadonlySet<string>;
+  /** Conventional multi-token given names ("josé luis", "maria do carmo"), joined-key form. */
+  compoundGiven: ReadonlySet<string>;
   honorifics: ReadonlySet<string>;
   /** Generational/academic suffixes safe to peel from a bare token ("Jr.", "III", "PhD"). */
   suffixes: ReadonlySet<string>;
@@ -81,6 +84,7 @@ export const lexicon: Lexicon = {
   patronymicMarkers: set(particles.patronymic_markers),
   abdPrefixes: set(theophoric.abd_prefixes),
   divineAttributes: set(theophoric.divine_attributes),
+  compoundGiven: set(compoundGivenData.compound_given),
   honorifics: set(honorifics.honorifics),
   suffixes: set(honorifics.suffixes),
   credentials: set(honorifics.credentials),

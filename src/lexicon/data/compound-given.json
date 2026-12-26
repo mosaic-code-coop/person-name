@@ -1,0 +1,16 @@
+{
+  "about": "Conventional multi-token given names (mostly Iberian devotional/double givens) that must bind as a single given, so a 4-token 'Given Given Surname Surname' splits correctly. Lowercase NFC keys with diacritics retained (matched against joined token keys). Membership only, not frequency.",
+  "compound_given": [
+    "josé luis", "josé maría", "josé antonio", "josé manuel", "josé miguel",
+    "josé carlos", "josé ramón", "josé ignacio", "josé ángel",
+    "juan carlos", "juan josé", "juan pablo", "juan manuel", "juan antonio",
+    "juan luis", "juan ramón",
+    "maría josé", "maría luisa", "maría teresa", "maría isabel", "maría fernanda",
+    "maría eugenia", "maría jesús", "maría del carmen", "maría del pilar", "maría de los ángeles",
+    "ana maría", "ana belén", "ana isabel",
+    "luis miguel", "luis fernando", "luis alberto",
+    "francisco javier", "miguel ángel", "josé maria",
+    "maria do carmo", "maria da conceição", "maria de fátima", "maria josé",
+    "ana paula", "ana cristina", "joão paulo", "joão pedro", "luís filipe", "josé carlos"
+  ]
+}
