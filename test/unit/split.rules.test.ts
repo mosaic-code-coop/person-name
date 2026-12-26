@@ -331,4 +331,31 @@ describe('split rules', () => {
     expect(() => split('')).toThrow(NameParseError);
     expect(() => split('   ')).toThrow(NameParseError);
   });
+
+  it('binds an Abd theophoric compound as one given, not given + surname', () => {
+    const r = split('Abdul Rahman'); // ʿAbd al-Rahman = one given, no inherited surname
+    expect(r.given).toBe('Abdul Rahman');
+    expect(r.family).toBeNull();
+    expect(r.orderVerdict).toBe(OrderVerdict.GivenFirst);
+  });
+
+  it('keeps the compound given and treats the trailing token as the family', () => {
+    const r = split('Abdel Fattah el-Sisi'); // was dropping "Fattah"
+    expect(r.given).toBe('Abdel Fattah');
+    expect(r.family).toBe('el-Sisi');
+  });
+
+  it('binds the separate-article and Arabic-script theophoric forms', () => {
+    expect(split('Abd al-Aziz').given).toBe('Abd al-Aziz');
+    expect(split('Abd al-Aziz').family).toBeNull();
+    const ar = split('عبد الرحمن');
+    expect(ar.given).toBe('عبد الرحمن');
+    expect(ar.family).toBeNull();
+  });
+
+  it('does not bind "Abdul" when the next token is not a divine attribute', () => {
+    const r = split('Abdul Khan'); // Khan is a surname, not an attribute → Western default
+    expect(r.given).toBe('Abdul');
+    expect(r.family).toBe('Khan');
+  });
 });

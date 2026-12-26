@@ -1,0 +1,21 @@
+{
+  "about": "Theophoric 'servant-of' compound given names (ʿAbd al-X = 'servant of the X'). The Abd element plus a divine attribute is ONE given name, not given + surname. Attribute list is the common subset of the Asma al-Husna (99 names) that appear in Abd- compounds, with frequent transliteration variants + Arabic-script forms. Not frequency/rank data — membership only.",
+  "abd_prefixes": [
+    "abd", "abdal", "abdel", "abdul", "abdol", "abdool", "abdoul", "abdur", "abdir", "abdil",
+    "عبد"
+  ],
+  "divine_attributes": [
+    "rahman", "rahmaan", "rahim", "raheem", "aziz", "azeez", "karim", "kareem",
+    "fattah", "fatah", "qadir", "qadeer", "qader", "jabbar", "malik", "salam", "salaam",
+    "wahab", "wahhab", "latif", "lateef", "hamid", "hameed", "majid", "majeed",
+    "nasir", "nasser", "naser", "razzaq", "razzak", "razaq", "razak", "ghani", "ghany",
+    "samad", "hakim", "hakeem", "halim", "haleem", "rashid", "rasheed", "rauf", "raouf",
+    "wadud", "wadood", "baqi", "basir", "baseer", "shakur", "shakoor", "sattar",
+    "mujib", "mujeeb", "wali", "hadi", "haadi", "nur", "noor", "basit", "baset",
+    "mannan", "muqtadir", "muhaimin", "muhaymin", "khaliq", "jalil", "jaleel",
+    "kabir", "kabeer", "muizz", "muhsin", "aleem", "azim", "azeem", "quddus", "muta'al",
+    "رحمن", "رحيم", "عزيز", "كريم", "فتاح", "قادر", "جبار", "ملك", "سلام", "وهاب",
+    "لطيف", "حميد", "مجيد", "ناصر", "رزاق", "غني", "صمد", "حكيم", "حليم", "رشيد",
+    "رؤوف", "ودود", "شكور", "ستار", "مجيب", "ولي", "هادي", "نور", "عظيم", "عليم", "قدوس"
+  ]
+}

@@ -7,6 +7,7 @@ import { NameSource, OrderVerdict } from './enums.js';
 import { NameParseError, type SplitOptions, type SplitResult } from './types.js';
 import type { Partition } from './rules/types.js';
 import { matchPatronymic } from './rules/patronymic.js';
+import { matchTheophoricGiven } from './rules/arabic.js';
 import { matchSurnameParticle, matchTwoSurname, matchIberianConjunction } from './rules/iberian.js';
 import {
   matchWesternisedCjk,
@@ -165,9 +166,12 @@ function singleToken(only: Token): Partition {
 function partition(core: Token[], locale: string | undefined): Partition {
   if (core.length === 1) return singleToken(core[0]!);
 
-  // Parentage markers and native-script order are unambiguous regardless of locale.
+  // Parentage markers, theophoric compound givens, and native-script order are unambiguous
+  // regardless of locale.
   const pat = matchPatronymic(core);
   if (pat) return pat;
+  const theo = matchTheophoricGiven(core);
+  if (theo) return theo;
   const native = matchNativeScript(core);
   if (native) return native;
 

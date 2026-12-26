@@ -13,6 +13,7 @@ import iberian from './data/surnames.iberian.json' with { type: 'json' };
 import givenWestern from './data/given.western.json' with { type: 'json' };
 import particles from './data/particles.json' with { type: 'json' };
 import honorifics from './data/honorifics.json' with { type: 'json' };
+import theophoric from './data/theophoric.json' with { type: 'json' };
 
 export interface Lexicon {
   cjkRomanized: ReadonlySet<string>;
@@ -35,6 +36,10 @@ export interface Lexicon {
   hangul2: ReadonlySet<string>;
   surnameParticles: ReadonlySet<string>;
   patronymicMarkers: ReadonlySet<string>;
+  /** "Abd"/"Abdul"/"Abdel"/عبد theophoric prefix elements (servant-of compound givens). */
+  abdPrefixes: ReadonlySet<string>;
+  /** Divine attributes that follow the Abd element in a compound given ("Rahman", "Aziz", …). */
+  divineAttributes: ReadonlySet<string>;
   honorifics: ReadonlySet<string>;
   /** Generational/academic suffixes safe to peel from a bare token ("Jr.", "III", "PhD"). */
   suffixes: ReadonlySet<string>;
@@ -74,6 +79,8 @@ export const lexicon: Lexicon = {
   hangul2: new Set<string>(ko.hangul2),
   surnameParticles: set(particles.surname_particles),
   patronymicMarkers: set(particles.patronymic_markers),
+  abdPrefixes: set(theophoric.abd_prefixes),
+  divineAttributes: set(theophoric.divine_attributes),
   honorifics: set(honorifics.honorifics),
   suffixes: set(honorifics.suffixes),
   credentials: set(honorifics.credentials),
