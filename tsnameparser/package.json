@@ -1,28 +1,68 @@
 {
   "name": "person-name",
   "version": "0.1.0",
-  "private": true,
-  "type": "module",
   "description": "In-process, zero-runtime-dependency name split/compose with a culture-aware surname/particle lexicon. Categorical order verdict, never a numeric confidence score.",
-  "license": "MIT",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
     }
   },
-  "files": ["dist", "README.md", "DESIGN.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
+    "clean": "rm -rf dist",
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "test:watch": "vitest",
     "bench": "vitest run test/split.corpus.test.ts",
-    "smoke": "npm run build && node -e \"import('./dist/index.js').then(m => { const s = m.split('Xi Jinping'); if (s.family !== 'Xi') throw new Error('smoke failed: ' + JSON.stringify(s)); console.log('smoke ok:', JSON.stringify(s)); })\""
+    "smoke": "npm run build && node -e \"import('./dist/index.js').then(m => { const s = m.split('Xi Jinping'); if (s.family !== 'Xi') throw new Error('smoke failed: ' + JSON.stringify(s)); console.log('smoke ok:', JSON.stringify(s)); })\"",
+    "prepublishOnly": "npm run clean && npm run build",
+    "release:patch": "npm version patch && git push --follow-tags && npm run build && npm publish",
+    "release:minor": "npm version minor && git push --follow-tags && npm run build && npm publish",
+    "release:major": "npm version major && git push --follow-tags && npm run build && npm publish",
+    "release:dry": "conventional-changelog -p conventionalcommits -u",
+    "version": "conventional-changelog -p conventionalcommits -i CHANGELOG.md -s && git add CHANGELOG.md"
   },
+  "engines": {
+    "node": ">=20.11.0",
+    "npm": ">=11.14.0"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "name",
+    "name-parsing",
+    "split-name",
+    "given-name",
+    "surname",
+    "family-name",
+    "i18n",
+    "crm",
+    "salesforce",
+    "lexicon"
+  ],
+  "license": "NoHarm",
+  "packageManager": "npm@11.14.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mosaic-code-coop/person-name.git"
+  },
+  "homepage": "https://github.com/mosaic-code-coop/person-name#readme",
+  "bugs": {
+    "url": "https://github.com/mosaic-code-coop/person-name/issues"
+  },
+  "author": "Chris Jensen <2920476+chrisjensen@users.noreply.github.com> (https://github.com/chrisjensen)",
   "devDependencies": {
+    "conventional-changelog-cli": "^5.0.0",
     "typescript": "^5.9.2",
     "vitest": "^2.1.9"
   }

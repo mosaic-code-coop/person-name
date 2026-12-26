@@ -23,14 +23,10 @@ npm run build      # tsc -> dist/ (runnable ESM + .d.ts, JSON data copied alongs
 npm run smoke      # build, then import the built ESM under plain Node to prove it loads
 ```
 
-`package.json` `exports`/`main`/`types` resolve to the built `dist/`. A consumer vendoring
-this package via a `file:`/git dependency triggers the `prepare` script, which builds
-`dist/` on install, so no manual build or `node_modules` symlink is needed on their side.
-
-> No `package-lock.json` is committed: this development sandbox blocks the npm registry, so
-> a clean, reproducible lockfile cannot be generated here (a lockfile built against the
-> offline cache pulls in unrelated sibling-project entries). Generate one with a normal
-> `npm install` in an environment with registry access before publishing.
+`package.json` `exports`/`main`/`types` resolve to the built `dist/`. The published package
+ships the prebuilt `dist/` (the `files` allowlist is `dist`, `README.md`, `LICENSE`), so
+consumers import the compiled ESM directly — no build step on their side. `prepublishOnly`
+rebuilds `dist/` before every publish.
 
 ## Usage
 
@@ -62,7 +58,7 @@ Locale is an optional hint that is applied when supplied; there is no locale aut
 ```sh
 npm test           # vitest (unit + corpus + round-trip)
 npm run bench      # corpus score only
-npm run typecheck  # tsc --noEmit (type check incl. tests)
+npm run typecheck  # tsc -p tsconfig.json (type check incl. tests)
 ```
 
 ## Benchmark result
@@ -83,3 +79,7 @@ are reported in three disjoint buckets:
 - **13 flagged ambiguous** — surfaced for review, never counted as correct. Cases that need
   cultural knowledge no space-separated string carries (e.g. South-Indian initials
   `A. R. Rahman`, a surname that doubles as a Western name with an unknown partner token).
+
+## License
+
+[Do No Harm](https://github.com/raisely/NoHarm)
