@@ -1,4 +1,4 @@
-# `person-name` (`tsnameparser/`) — design / implementation plan
+# `person-name` — design / implementation plan
 
 > **Status: IMPLEMENTED.** The package was planned in a first round (this document) and
 > built in the implementation round per the approved hybrid plan. Source, tests and lexicon
@@ -8,8 +8,8 @@
 > locale hints — see §10). This document remains the design of record — detection precedence,
 > lexicon layout, ambiguity rules and open questions.
 
-Zero-runtime-dependency TypeScript ESM library. npm `name: "person-name"`, living in the
-`tsnameparser/` subdir.
+Zero-runtime-dependency TypeScript ESM library. npm `name: "person-name"`, a standalone
+single-package repo with the package at the repo root.
 
 - **`split(fullName, { locale? })`** → structured parts + a **categorical** order verdict,
   for outbound CRM sync (Salesforce, NationBuilder).
@@ -46,8 +46,8 @@ framework imports).
 
 ## 2. Package shape & conventions
 
-- **Location:** standalone package at `tsnameparser/`, npm `name: "person-name"`. Subdir
-  name stays `tsnameparser/` (task instruction); published name is `person-name`.
+- **Location:** standalone single-package repo; the package is the repo root, npm
+  `name: "person-name"`.
 - **Runtime deps: none.** Pure TS + JSON lexicon. Fail-closed on invalid input (throw);
   best-effort + flagged on uncertainty (never bail). No lexicon-schema validation library is
   wired in this cut.
@@ -58,11 +58,10 @@ framework imports).
   specifiers and JSON import attributes (`with { type: 'json' }`), so `tsc -p
   tsconfig.build.json` emits runnable ESM + `.d.ts` to `dist/` (JSON data files copied
   alongside). `package.json` `main`/`types`/`exports` point at `dist/`; `npm run smoke`
-  builds and imports the built ESM under Node to prove it loads. A `prepare` script builds
-  `dist/` automatically when the package is installed as a `file:`/git dependency. `dist/` is
-  git-ignored and rebuilt by `npm run build`. (No `package-lock.json` is committed — the dev
-  sandbox blocks the npm registry, so a clean lockfile can't be generated here; generate one
-  where the registry is reachable before publishing.)
+  builds and imports the built ESM under Node to prove it loads. `prepublishOnly` rebuilds
+  `dist/` before every publish; the published tarball ships the prebuilt `dist/` (files
+  allowlist: `dist`, `README.md`, `LICENSE`). `dist/` is git-ignored and rebuilt by
+  `npm run build`.
 - **No TS `enum`** (CLAUDE.md hard rule): enums are `const` object + derived union.
 - **Named, destructurable exports:** `split`, `compose`, `OrderVerdict`, `NameSource`,
   result/input types, lexicon loader.
@@ -72,7 +71,7 @@ framework imports).
 Layout:
 
 ```
-tsnameparser/
+person-name/              # repo root = package root
   package.json            # name: person-name, zero runtime deps, type:module
   tsconfig.json  vitest.config.mts  README.md  LICENSE
   src/
@@ -444,9 +443,9 @@ resolved**, not on producing flagged output.
 
 ## 9. Repo placement + packaging (req 6)
 
-- **Decision: a standalone package — this worktree root is the package.** Build
-  `tsnameparser/` here as a standalone, zero-runtime-dep, independently-testable library (npm
-  `name: "person-name"`) so the benchmark corpus drives it in isolation.
+- **Decision: a standalone package — the repo root is the package.** Build this as a
+  standalone, zero-runtime-dep, independently-testable library (npm `name: "person-name"`)
+  so the benchmark corpus drives it in isolation.
 - **Not an internal module, not a `clients/` workspace member.** The library is engine +
   versioned lexicon with its own corpus test and maintenance workflow; a dedicated package
   keeps that self-contained and lets any consumer vendor it (zero runtime deps ⇒ trivial
